@@ -17,6 +17,7 @@ contextBridge.exposeInMainWorld("sky", {
       [
         "voice",
         "save",
+        "savePreferences",
         "settings",
         "checkUpdates",
         "automaticUpdates",

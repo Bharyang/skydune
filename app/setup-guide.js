@@ -5,7 +5,7 @@ let guideRoute;
 let recommendation;
 function showChoices() {
   guideTicket++;
-  tabs("Guide");
+  showSettingsPage("Guide");
   $("guideChoices").hidden = false;
   $("guideResult").hidden = true;
   $("guideTitle").textContent = tr("What would you like to use?");
@@ -14,7 +14,7 @@ function showChoices() {
 $("chooseSetup").onclick = showChoices;
 $("guideBack").onclick = () => {
   if ($("guideChoices").hidden) return showChoices();
-  tabs("Connection");
+  showSettingsPage("Connection");
   $("chooseSetup").focus();
 };
 $("guideDocs").onclick = () => $("localGuide").click();
@@ -158,7 +158,7 @@ $("useSetup").onclick = async () => {
   const keepKey = id === selected() && !!prefs.liveModels[id];
   $("provider").value = id;
   $("localVoice").checked = id === "chatgpt";
-  tabs("Connection");
+  showSettingsPage("Connection");
   const loading = loadProvider(false, false, keepKey);
   const ticket = generation;
   $("autoListen").checked = false;

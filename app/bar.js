@@ -146,7 +146,7 @@ async function beginVoice(automatic = false) {
   const requested = version;
   try {
     if (!prefs?.onboarded) {
-      await openSettings();
+      await openSettings(null, true);
       return;
     }
     await startVoice(automatic);
@@ -236,7 +236,7 @@ sky.on("ui", async (name, data) => {
     case "setup":
       input.value = data;
       refresh();
-      if ($("settings").hidden) $("gear").click();
+      if ($("settings").hidden) openSettings(null, true);
       break;
     case "reconnect":
       if ($("settings").hidden) openSettings(null, true);

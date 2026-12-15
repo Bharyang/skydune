@@ -768,6 +768,24 @@ function connect() {
   }));
 }
 ipcMain.handle("settings", settings);
+ipcMain.handle(
+  "savePreferences",
+  (event, { preferences, slow, shareControls }) => {
+    if (!bar || event.senderFrame !== bar.webContents.mainFrame)
+      throw Error("Preferences can only be saved from Settings.");
+    const next = {
+      ...config,
+      preferences:
+        typeof preferences === "string" ? preferences.slice(0, 3000) : "",
+      slow: slow === true,
+      shareControls:
+        provider() !== "minicpm" && !driver.hypr && shareControls === true,
+    };
+    fs.writeFileSync(configPath, JSON.stringify(next), { mode: 0o600 });
+    config = next;
+    return settings();
+  },
+);
 ipcMain.handle("localModels", (_, id) => discover(id));
 ipcMain.handle("localSetup", () => localSetup());
 ipcMain.handle("localGuide", () =>

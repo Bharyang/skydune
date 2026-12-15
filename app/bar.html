@@ -91,11 +91,57 @@
             <button type="button" id="connectModel">Connect a model</button>
           </div>
         </section>
-        <nav id="settingsTabs" aria-label="Settings">
-          <button type="button" id="tabConnection">Connection</button
-          ><button type="button" id="tabPermissions">Permissions</button
-          ><button type="button" id="tabOptions">Preferences</button>
-        </nav>
+        <section id="settingsHome" aria-labelledby="title" hidden>
+          <div class="settings-shortcut">
+            <span>Show Opensky</span><kbd id="shortcut" dir="ltr"></kbd>
+          </div>
+          <div class="settings-menu">
+            <button
+              type="button"
+              id="tabConnection"
+              aria-labelledby="connectionName"
+              aria-describedby="connectionSummary"
+            >
+              <span
+                ><strong id="connectionName">Model connection</strong
+                ><small id="connectionSummary"></small
+              ></span>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m9 6 6 6-6 6" />
+              </svg>
+            </button>
+            <button
+              type="button"
+              id="tabPermissions"
+              aria-labelledby="permissionsName"
+              aria-describedby="permissionsSummary"
+            >
+              <span
+                ><strong id="permissionsName">Device access</strong
+                ><small id="permissionsSummary"></small
+              ></span>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m9 6 6 6-6 6" />
+              </svg>
+            </button>
+            <button
+              type="button"
+              id="tabOptions"
+              aria-labelledby="preferencesName"
+              aria-describedby="preferencesSummary"
+            >
+              <span
+                ><strong id="preferencesName">Preferences</strong
+                ><small id="preferencesSummary"
+                  >Pointer, updates, and advanced options</small
+                ></span
+              >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m9 6 6 6-6 6" />
+              </svg>
+            </button>
+          </div>
+        </section>
         <section id="guidePage" hidden aria-labelledby="guideTitle">
           <button type="button" id="guideBack">‹ Back</button>
           <h2 id="guideTitle" tabindex="-1">What would you like to use?</h2>
@@ -134,7 +180,7 @@
             </button>
           </div>
         </section>
-        <section id="connectionPage">
+        <section id="connectionPage" hidden>
           <div class="row providerHeading">
             <label for="provider">Provider</label>
             <button type="button" id="chooseSetup">Help me choose</button>
@@ -204,22 +250,25 @@
               /><button type="button" id="remove">Remove</button>
             </div>
           </div>
-          <div class="row modelLabel">
-            <label id="modelLabel" for="modelList">Model</label
-            ><span id="capability"></span>
-          </div>
-          <select id="modelList" aria-label="Model"></select>
-          <input
-            id="model"
-            hidden
-            aria-label="Custom model ID"
-            autocomplete="off"
-            spellcheck="false"
-          />
+          <details id="modelOptions">
+            <summary><span>Model</span><bdi id="modelSummary"></bdi></summary>
+            <div class="row modelLabel">
+              <label id="modelLabel" for="modelList">Model</label
+              ><span id="capability"></span>
+            </div>
+            <select id="modelList" aria-label="Model"></select>
+            <input
+              id="model"
+              hidden
+              aria-label="Custom model ID"
+              autocomplete="off"
+              spellcheck="false"
+            />
+          </details>
           <p id="notice"></p>
           <p id="fallback" hidden></p>
           <details id="connectionOptions">
-            <summary>Language and speed</summary>
+            <summary>More connection options</summary>
             <div class="languagePicker">
               <label for="language">Language</label>
               <select id="language" aria-describedby="languageHint"></select>
@@ -234,13 +283,16 @@
                 shorten the pause for direct voice input to ChatGPT.
               </p>
             </div>
+            <div id="connectionVoiceOptions"></div>
           </details>
         </section>
         <section id="permissionPage" hidden>
-          <p id="intro">
-            Check access on this device. These tests keep the screen and
-            microphone samples on your computer.
-          </p>
+          <div class="access-heading">
+            <p id="intro">
+              Permission tests use local screen and microphone samples.
+            </p>
+            <button type="button" id="checkAll">Check all permissions</button>
+          </div>
           <div class="permission">
             <div>
               <b id="inputName">Desktop control</b>
@@ -262,20 +314,18 @@
             </div>
             <button type="button" id="micPerm"></button>
           </div>
-          <button type="button" id="checkAll">Check all permissions</button>
-          <div id="voiceOptions">
-            <label class="row"
-              >Listen automatically on launch<input
-                type="checkbox"
-                id="autoListen"
-            /></label>
-            <p id="voiceNote"></p>
+          <div id="permissionVoiceOptions">
+            <div id="voiceOptions" hidden>
+              <label class="row"
+                >Listen automatically on launch<input
+                  type="checkbox"
+                  id="autoListen"
+              /></label>
+              <p id="voiceNote"></p>
+            </div>
           </div>
         </section>
         <section id="optionsPage" hidden>
-          <div class="row">
-            <label>Show Opensky</label><kbd id="shortcut"></kbd>
-          </div>
           <label class="row" for="pointerMode">
             Pointer tolerance
             <select id="pointerMode" aria-describedby="pointerHint">
@@ -285,8 +335,7 @@
             </select>
           </label>
           <p id="pointerHint">
-            Choose Controller for stick drift. Larger movements still pause
-            Opensky. Changes apply immediately.
+            Use Controller for stick drift. Changes apply immediately.
           </p>
           <div class="permission">
             <div>
@@ -326,6 +375,12 @@
             <label class="row"
               >Slower mouse movement <input type="checkbox" id="slow"
             /></label>
+            <div class="preference-actions">
+              <p id="preferencesStatus" role="status"></p>
+              <button type="button" class="primary" id="savePreferences">
+                Save preferences
+              </button>
+            </div>
           </details>
           <details>
             <summary>Local commands & shortcuts</summary>

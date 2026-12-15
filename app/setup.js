@@ -41,6 +41,7 @@ let prefs,
   first = false,
   guided = false,
   providerLoaded = false,
+  permissionStep = false,
   checking = false;
 const tested = new Set();
 const selected = () => $("provider").value;
@@ -124,18 +125,15 @@ function displayModel(provider, id) {
   $("identity").hidden = !$("settings").hidden;
 }
 function buttons() {
-  const next = guided && page !== "Permissions";
-  $("secondary").hidden = guided && (page !== "Permissions" || !canSpeak());
+  const next = first && page === "Connection";
+  const offerVoice = guided && page === "Permissions" && canSpeak();
+  $("secondary").hidden = !offerVoice;
   $("save").textContent = next
     ? tr("Continue")
-    : guided && canSpeak()
+    : offerVoice
       ? tr("Start listening")
       : tr("Save changes");
-  $("secondary").textContent = next
-    ? tr("Skip for now")
-    : guided && canSpeak()
-      ? tr("Use text only")
-      : tr("Cancel");
+  $("secondary").textContent = tr("Use text only");
   $("save").disabled =
     checking ||
     (!choices.length &&
@@ -143,21 +141,35 @@ function buttons() {
         selected(),
       ));
   $("secondary").disabled = checking;
+  $("setupBack").disabled = checking;
 }
-function tabs(name) {
+const settingsTitles = {
+  Settings: "Opensky settings",
+  Connection: "Model connection",
+  Permissions: "Device access",
+  Options: "Preferences",
+  Welcome: "Opensky",
+  Guide: "Opensky settings",
+};
+
+function showSettingsPage(name) {
   page = name;
+  if (name !== "Permissions") permissionStep = false;
   const welcome = name === "Welcome";
   const guide = name === "Guide";
-  $("title").textContent = welcome
-    ? "Opensky"
-    : guided && !guide
-      ? tr(name === "Permissions" ? "Permissions" : "Connect a model")
-      : tr("Opensky settings");
-  $("setupBack").hidden = !guided || welcome || guide;
+  const home = name === "Settings";
+  const finishingConnection = name === "Permissions" && permissionStep;
+  $("title").textContent = tr(settingsTitles[name]);
+  $("setupBack").hidden = home || welcome || guide;
+  $("settingsHome").hidden = !home;
   $("welcomePage").hidden = !welcome;
   $("guidePage").hidden = !guide;
-  $("settingsTabs").hidden = guided || welcome || guide;
-  $("settingsActions").hidden = welcome || guide;
+  $("settingsActions").hidden = name !== "Connection" && !finishingConnection;
+  const voiceSlot = $(
+    finishingConnection ? "permissionVoiceOptions" : "connectionVoiceOptions",
+  );
+  if ($("voiceOptions").parentElement !== voiceSlot)
+    voiceSlot.append($("voiceOptions"));
   for (const tab of ["Connection", "Permissions", "Options"]) {
     $(
       tab === "Connection"
@@ -166,15 +178,46 @@ function tabs(name) {
           ? "permissionPage"
           : "optionsPage",
     ).hidden = name !== tab;
-    $("tab" + tab).setAttribute("aria-pressed", String(name === tab));
   }
+  if (home) updateSettingsSummary();
   $("settings").scrollTop = 0;
   warning();
   buttons();
   if (page === "Permissions") refreshPermissions();
 }
-for (const tab of ["Connection", "Permissions", "Options"])
-  $("tab" + tab).onclick = () => tabs(tab);
+
+function updateSettingsSummary() {
+  $("connectionSummary").textContent = prefs.onboarded
+    ? tr(names[prefs.provider]) +
+      " · " +
+      (prefs.models[prefs.provider] || tr("Automatic model"))
+    : tr("No model connected");
+  const ready = ["input", "screen", "mic"].filter((name) =>
+    isReady(name, prefs.permissions?.[name]),
+  ).length;
+  $("permissionsSummary").textContent = tr("{ready} of 3 ready", {
+    ready: new Intl.NumberFormat(uiLanguage).format(ready),
+  });
+}
+
+async function openConnection(detect = first) {
+  showSettingsPage("Connection");
+  $("provider").focus();
+  if (!providerLoaded) {
+    providerLoaded = true;
+    await loadProvider(false, detect);
+  }
+}
+
+$("tabConnection").onclick = () => openConnection();
+$("tabPermissions").onclick = () => {
+  showSettingsPage("Permissions");
+  $("checkAll").focus();
+};
+$("tabOptions").onclick = () => {
+  showSettingsPage("Options");
+  $("pointerMode").focus();
+};
 function capabilities() {
   const tiers =
     selected() === "chatgpt" && choices.find((m) => m.id === modelId())?.tiers;
@@ -227,6 +270,7 @@ $("baseUrl").oninput = () => {
 };
 function refreshVoice() {
   updateLanguage();
+  $("modelSummary").textContent = modelId() || tr("Choose a model");
   const live = prefs.liveModels[selected()] || selected() === "minicpm";
   $("capability").textContent = live
     ? tr("Live audio + video")
@@ -299,6 +343,7 @@ function populate(list, custom = false, saved = prefs.models[selected()]) {
     menu.value = "custom";
   $("model").value = saved || "";
   $("model").hidden = !manual && menu.value !== "custom";
+  if (manual || !modelId()) $("modelOptions").open = true;
   capabilities();
 }
 $("modelList").onchange = () => {
@@ -341,15 +386,16 @@ async function loadProvider(login = false, detect = false, refresh = false) {
   $("chooseSetup").disabled = login;
   const id = selected();
   const cred = prefs.credentials[id];
+  if (!refresh) {
+    $("modelOptions").open = false;
+    $("modelSummary").textContent = tr("Choose a model");
+  }
   // Switching providers must never opt someone into sharing their screen on launch.
   if (!refresh)
     $("autoListen").checked =
       prefs.provider === id &&
       prefs.autoListen &&
       (id !== "chatgpt" || chatWhisper() === !!prefs.localVoice);
-  $("controlOptions").hidden = id === "minicpm" || prefs.hypr;
-  if (!refresh)
-    $("shareControls").checked = prefs.provider === id && !!prefs.shareControls;
   $("getKey").hidden = !cred || !!cred.env || id === "custom";
   if (!refresh) {
     remove = false;
@@ -531,6 +577,7 @@ function isReady(name, state) {
 async function refreshPermissions() {
   const p = await sky.invoke("permissions");
   prefs.permissions = p;
+  if (page === "Settings") updateSettingsSummary();
   $("inputName").textContent =
     prefs.platform === "darwin" ? tr("Accessibility") : tr("Desktop control");
   $("inputDetail").textContent = tr(p.detail);
@@ -656,13 +703,15 @@ function closeSettings() {
   resizeBar();
   input.focus();
 }
-async function openSettings(saved, reconnect = false, welcome = false) {
+async function openSettings(saved, connection = false, welcome = false) {
   sky.send("stop");
   prefs = saved || (await sky.invoke("settings"));
   tested.clear();
   first = !prefs.onboarded;
   guided = welcome;
   providerLoaded = false;
+  permissionStep = false;
+  choices = [];
   $("command").hidden = $("identity").hidden = true;
   $("settings").hidden = false;
   $("shortcut").textContent = prefs.shortcut;
@@ -675,32 +724,29 @@ async function openSettings(saved, reconnect = false, welcome = false) {
   loadLanguages();
   $("preferences").value = prefs.preferences;
   $("slow").checked = prefs.slow;
+  $("shareControls").checked = prefs.shareControls;
+  $("controlOptions").hidden = prefs.provider === "minicpm" || prefs.hypr;
+  $("preferencesStatus").textContent = "";
   $("autoListen").checked = prefs.autoListen;
   $("connectionOptions").open = false;
   $("advancedPreferences").open = false;
-  tabs(welcome ? "Welcome" : "Connection");
-  resizeBar();
+  if (connection) return openConnection(true);
+  showSettingsPage(welcome ? "Welcome" : "Settings");
   if (welcome) {
     $("tryLocal").focus();
     return;
   }
-  await loadProvider(false, first || reconnect);
+  $("tabConnection").focus();
 }
 $("back").onclick = closeSettings;
 $("gear").onclick = () => openSettings();
 $("setupBack").onclick = () => {
-  const fromPermissions = page === "Permissions";
-  tabs(fromPermissions ? "Connection" : "Welcome");
-  $(fromPermissions ? "provider" : "connectModel").focus();
+  if (permissionStep) return openConnection();
+  const from = page;
+  showSettingsPage(guided ? "Welcome" : "Settings");
+  $(guided ? "connectModel" : "tab" + from).focus();
 };
-$("connectModel").onclick = async () => {
-  tabs("Connection");
-  $("provider").focus();
-  if (!providerLoaded) {
-    providerLoaded = true;
-    await loadProvider(false, true);
-  }
-};
+$("connectModel").onclick = () => openConnection();
 $("tryLocal").onclick = () => {
   closeSettings();
   if (!input.value.trim()) {
@@ -711,7 +757,11 @@ $("tryLocal").onclick = () => {
   }
 };
 async function save(listen) {
-  if (page === "Welcome" || page === "Guide" || checking || $("save").disabled)
+  if (
+    (page !== "Connection" && !(page === "Permissions" && permissionStep)) ||
+    checking ||
+    $("save").disabled
+  )
     return;
   const id = selected();
   const cred = prefs.credentials[id];
@@ -722,7 +772,7 @@ async function save(listen) {
     !cred.saved &&
     !$("key").value.trim()
   ) {
-    tabs("Connection");
+    showSettingsPage("Connection");
     warning(
       tr("Enter your {provider} API key or choose another connection.", {
         provider: names[id],
@@ -734,7 +784,7 @@ async function save(listen) {
   if (id === "custom") {
     updateCustomRoot();
     if (!customRoot) {
-      tabs("Connection");
+      showSettingsPage("Connection");
       $("baseUrl").focus();
       warning(
         $("baseUrl").value.trim()
@@ -745,19 +795,28 @@ async function save(listen) {
     }
   }
   if (!modelId()) {
-    tabs("Connection");
+    showSettingsPage("Connection");
+    $("modelOptions").open = true;
+    ($("model").hidden ? $("modelList") : $("model")).focus();
     warning(tr("Choose a model first."));
     return;
   }
   if (first && page !== "Permissions") {
-    tabs("Permissions");
+    permissionStep = true;
+    showSettingsPage("Permissions");
     $("checkAll").focus();
     return;
   }
   const start = listen && canSpeak() && (!remove || !!$("key").value.trim());
   if (start) {
     await checkAccess(["input", "screen", "mic"]);
-    if ($("settings").hidden || !$("setupError").hidden) return;
+    if (
+      $("settings").hidden ||
+      page !== "Permissions" ||
+      !permissionStep ||
+      !$("setupError").hidden
+    )
+      return;
   }
   try {
     $("save").disabled = true;
@@ -770,9 +829,10 @@ async function save(listen) {
       localVoice: chatWhisper(),
       key: cred ? $("key").value.trim() : "",
       remove,
-      preferences: $("preferences").value,
-      slow: $("slow").checked,
-      shareControls: !$("controlOptions").hidden && $("shareControls").checked,
+      preferences: prefs.preferences,
+      slow: prefs.slow,
+      shareControls:
+        prefs.provider === id && !prefs.hypr && prefs.shareControls,
       autoListen: canSpeak() && $("autoListen").checked && (!first || start),
     });
     applyLanguage(prefs);
@@ -781,7 +841,7 @@ async function save(listen) {
     if (start) await beginVoice();
     else if (id === "chatgpt") sky.send("warm");
   } catch (e) {
-    tabs("Connection");
+    showSettingsPage("Connection");
     warning(tr(message(e)));
   } finally {
     buttons();
@@ -791,6 +851,25 @@ $("settings").onsubmit = (e) => {
   e.preventDefault();
   save(guided && first);
 };
+$("savePreferences").onclick = async () => {
+  const button = $("savePreferences");
+  button.disabled = true;
+  try {
+    prefs = await sky.invoke("savePreferences", {
+      preferences: $("preferences").value,
+      slow: $("slow").checked,
+      shareControls: !$("controlOptions").hidden && $("shareControls").checked,
+    });
+    $("preferencesStatus").textContent = tr("Preferences saved");
+  } catch (e) {
+    warning(tr(message(e)));
+  } finally {
+    button.disabled = false;
+  }
+};
+$("advancedPreferences").addEventListener("input", () => {
+  $("preferencesStatus").textContent = "";
+});
 $("secondary").onclick = () =>
   guided && first && page === "Permissions" && canSpeak()
     ? save(false)

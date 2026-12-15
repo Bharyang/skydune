@@ -101,7 +101,7 @@ app
       bar.getBounds(),
     );
     await check('page==="Welcome" && !$("welcomePage").hidden');
-    assert(await run('$("connectionPage").hidden && $("settingsTabs").hidden'));
+    assert(await run('$("connectionPage").hidden && $("settingsHome").hidden'));
     await run('$("tryLocal").click()');
     await check('!$("command").hidden && $("prompt").value==="label Hello"');
     await check('$("answer").textContent==="Press Enter to run the example"');
@@ -114,13 +114,31 @@ app
     );
     await run('$("connectModel").click()');
     await check('page==="Connection" && $("provider").value==="gemini"');
-    assert(await run('$("settingsTabs").hidden && !$("setupBack").hidden'));
+    assert(
+      await run(
+        '!$("modelOptions").open && $("modelSummary").textContent==="gemini-4-live"',
+      ),
+    );
+    assert(await run('$("settingsHome").hidden && !$("setupBack").hidden'));
     await run('$("key").value="draft"; $("setupBack").click()');
     await check('page==="Welcome" && !$("welcomePage").hidden');
     await run('$("connectModel").click()');
     assert(await run('page==="Connection" && $("key").value==="draft"'));
     await run('$("back").click(); $("gear").click()');
-    await check('page==="Connection" && !$("settingsTabs").hidden');
+    await check('page==="Settings" && !$("settingsHome").hidden');
+    assert(
+      await run(
+        '$("settingsActions").hidden && $("connectionPage").hidden && $("connectionSummary").textContent==="No model connected"',
+      ),
+    );
+    await run('$("tabPermissions").click()');
+    assert(await run('page==="Permissions" && $("settingsActions").hidden'));
+    await run('$("setupBack").click()');
+    assert(
+      await run(
+        'page==="Settings" && document.activeElement===$("tabPermissions")',
+      ),
+    );
     assert.equal(await run('$("connectionOptions").open'), false);
     await check(
       '$("language").value==="auto" && $("language").options.length>150',
@@ -154,7 +172,15 @@ app
       ).pointerMode,
       "controller",
     );
-    await run('$("tabConnection").click()');
+    await run(
+      '$("advancedPreferences").open=true; $("preferences").value="Keep replies short"; $("savePreferences").onclick()',
+    );
+    const localSettings = await run('sky.invoke("settings")');
+    assert.equal(localSettings.preferences, "Keep replies short");
+    assert.equal(localSettings.onboarded, false);
+    await check('$("preferencesStatus").textContent==="Preferences saved"');
+    await run('$("preferences").value=""; $("savePreferences").onclick()');
+    await run('$("setupBack").click(); $("tabConnection").onclick()');
     console.log("Controller preference saved without a provider");
     for (let i = 0; i < 100 && bar.getBounds().height <= 300; i++)
       await wait(50);
@@ -384,7 +410,9 @@ app
       "ms",
     );
     await send("What is this?");
-    await check('!$("settings").hidden && $("prompt").value==="What is this?"');
+    await check(
+      'page==="Connection" && !$("settings").hidden && $("prompt").value==="What is this?"',
+    );
     assert.equal(await run('$("pointerMode").value'), "controller");
     for (const id of ["studio", "minicpm", "ollama"]) {
       await run('$("provider").value="' + id + '";loadProvider()');
@@ -472,7 +500,7 @@ app
     console.log("Language selection and RTL labels passed");
     console.log("Settings, overlay and offline error passed");
     // Use real settings IPC in this isolated profile. No custom server is contacted.
-    await run("openSettings()");
+    await run("openSettings(null, true)");
     await run('$("provider").value="custom";loadProvider()');
     await run(
       '$("model").value="@org/vision+local";$("autoListen").checked=true;save(false)',
@@ -480,7 +508,7 @@ app
     await check(
       '$("settings").hidden && $("activeModel").textContent.includes("@org/vision+local")',
     );
-    await run("openSettings()");
+    await run("openSettings(null, true)");
     await check('$("autoListen").checked && $("key").disabled');
     await run('$("baseUrl").value+="/";$("baseUrl").oninput()');
     assert(await run('$("autoListen").checked && $("key").disabled'));
@@ -499,7 +527,7 @@ app
     await run('$("rescan").click()');
     await check('canSpeak() && modelId()==="@org/vision+local"');
     await run("save(false)");
-    await run("openSettings()");
+    await run("openSettings(null, true)");
     assert(
       await run(
         '!$("autoListen").checked && !$("autoListen").disabled && !$("key").disabled',
@@ -656,7 +684,7 @@ app
       return { input: "ready", screen: "ready", mic, detail: "Test device" };
     });
     await run(
-      'prefs.platform="darwin"; $("settings").hidden=false; tabs("Permissions")',
+      'prefs.platform="darwin"; $("settings").hidden=false; showSettingsPage("Permissions")',
     );
     await check(
       '!$("micRow").hidden && $("micPerm").textContent.includes("Allow")',

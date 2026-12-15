@@ -76,7 +76,8 @@ app
       fs.writeFileSync(path.join(output, name + ".png"), png.toPNG());
       console.log(name, png.getSize());
     }
-    await shot("connect", "openSettings()");
+    await shot("settings", "openSettings()");
+    await shot("connect", '$("tabConnection").onclick()');
     await shot("choose", '$("chooseSetup").click()');
     await shot("suggestion", 'suggest("chat")');
     await run('$("guideBack").click();$("guideBack").click()');
