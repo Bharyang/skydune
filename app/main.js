@@ -19,6 +19,7 @@ const {
 } = require("electron");
 const fs = require("node:fs");
 const path = require("node:path");
+const appIcon = path.join(__dirname, "../assets/icon.png");
 const { execFile } = require("node:child_process");
 const { promisify } = require("node:util");
 const { setTimeout: delay } = require("node:timers/promises");
@@ -170,6 +171,7 @@ const updates = new Updates({
   dialog,
   shell,
   Notification,
+  icon: appIcon,
   busy: () => busy || voice,
   beforeRestart: () => stop(),
   progress: (text) => {
@@ -958,6 +960,7 @@ ipcMain.on("command", async (_, input) => {
 });
 function windowFor(file, options) {
   const win = new BrowserWindow({
+    icon: appIcon,
     frame: false,
     transparent: true,
     resizable: false,
@@ -999,6 +1002,7 @@ if (!app.requestSingleInstanceLock() || process.argv.includes("--stop"))
   app.quit();
 else
   app.whenReady().then(() => {
+    app.dock?.setIcon(appIcon);
     locale = language(app.getPreferredSystemLanguages()[0] || app.getLocale());
     configPath = path.join(app.getPath("userData"), "preferences.json");
     if (fs.existsSync(configPath)) {

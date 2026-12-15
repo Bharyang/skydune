@@ -104,6 +104,7 @@ app
     assert(await run('$("connectionPage").hidden && $("settingsTabs").hidden'));
     await run('$("tryLocal").click()');
     await check('!$("command").hidden && $("prompt").value==="label Hello"');
+    await check('$("answer").textContent==="Press Enter to run the example"');
     assert(await run("!voice && !stream"));
     const reloaded = once(bar.webContents, "did-finish-load");
     bar.webContents.reload();

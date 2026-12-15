@@ -707,6 +707,7 @@ $("tryLocal").onclick = () => {
     input.value = "label Hello";
     input.select();
     refresh();
+    status(tr("Press Enter to run the example"));
   }
 };
 async function save(listen) {

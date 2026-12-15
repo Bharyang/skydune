@@ -91,6 +91,7 @@ class Updates {
     dialog,
     shell,
     Notification,
+    icon,
     busy,
     beforeRestart,
     request = fetch,
@@ -105,6 +106,7 @@ class Updates {
       dialog,
       shell,
       Notification,
+      icon,
       busy,
       beforeRestart,
       request,
@@ -145,6 +147,7 @@ class Updates {
   async confirm(message, detail, action) {
     const result = await this.dialog.showMessageBox({
       type: "info",
+      icon: this.icon,
       title: this.tr("Opensky updates"),
       message,
       detail,
@@ -183,6 +186,7 @@ class Updates {
           return;
         const notice = new this.Notification({
           title: available,
+          icon: this.icon,
           body: this.tr("Review the update or install it later from the tray."),
         });
         notice.on("click", () => this.check());

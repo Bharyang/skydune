@@ -105,6 +105,7 @@ function approve({ step, item, frame, signal }, tr, locale = "en") {
   return new Promise((resolve) => {
     const { x, y, width, height } = screen.getPrimaryDisplay().workArea;
     const panel = new BrowserWindow({
+      icon: path.join(__dirname, "../../assets/icon.png"),
       focusable: false,
       frame: false,
       resizable: false,
