@@ -39,6 +39,8 @@ let prefs,
   choices = [],
   remove = false,
   first = false,
+  guided = false,
+  providerLoaded = false,
   checking = false;
 const tested = new Set();
 const selected = () => $("provider").value;
@@ -122,15 +124,16 @@ function displayModel(provider, id) {
   $("identity").hidden = !$("settings").hidden;
 }
 function buttons() {
-  const next = first && page !== "Permissions";
+  const next = guided && page !== "Permissions";
+  $("secondary").hidden = guided && (page !== "Permissions" || !canSpeak());
   $("save").textContent = next
     ? tr("Continue")
-    : first && canSpeak()
+    : guided && canSpeak()
       ? tr("Start listening")
       : tr("Save changes");
   $("secondary").textContent = next
     ? tr("Skip for now")
-    : first && canSpeak()
+    : guided && canSpeak()
       ? tr("Use text only")
       : tr("Cancel");
   $("save").disabled =
@@ -143,10 +146,18 @@ function buttons() {
 }
 function tabs(name) {
   page = name;
-  $("welcomePage").hidden = name !== "Welcome";
-  $("guidePage").hidden = name !== "Guide";
-  $("settingsTabs").hidden = $("settingsActions").hidden =
-    name === "Guide" || name === "Welcome";
+  const welcome = name === "Welcome";
+  const guide = name === "Guide";
+  $("title").textContent = welcome
+    ? "Opensky"
+    : guided && !guide
+      ? tr(name === "Permissions" ? "Permissions" : "Connect a model")
+      : tr("Opensky settings");
+  $("setupBack").hidden = !guided || welcome || guide;
+  $("welcomePage").hidden = !welcome;
+  $("guidePage").hidden = !guide;
+  $("settingsTabs").hidden = guided || welcome || guide;
+  $("settingsActions").hidden = welcome || guide;
   for (const tab of ["Connection", "Permissions", "Options"]) {
     $(
       tab === "Connection"
@@ -650,12 +661,8 @@ async function openSettings(saved, reconnect = false, welcome = false) {
   prefs = saved || (await sky.invoke("settings"));
   tested.clear();
   first = !prefs.onboarded;
-  $("title").textContent = first
-    ? tr("Welcome to Opensky")
-    : tr("Opensky settings");
-  $("subtitle").textContent = first
-    ? tr("Choose a connection, then check access.")
-    : tr("Manage your connection and desktop access.");
+  guided = welcome;
+  providerLoaded = false;
   $("command").hidden = $("identity").hidden = true;
   $("settings").hidden = false;
   $("shortcut").textContent = prefs.shortcut;
@@ -670,20 +677,29 @@ async function openSettings(saved, reconnect = false, welcome = false) {
   $("slow").checked = prefs.slow;
   $("autoListen").checked = prefs.autoListen;
   $("connectionOptions").open = false;
+  $("advancedPreferences").open = false;
   tabs(welcome ? "Welcome" : "Connection");
   resizeBar();
   if (welcome) {
-    $("connectModel").focus();
+    $("tryLocal").focus();
     return;
   }
   await loadProvider(false, first || reconnect);
 }
 $("back").onclick = closeSettings;
 $("gear").onclick = () => openSettings();
+$("setupBack").onclick = () => {
+  const fromPermissions = page === "Permissions";
+  tabs(fromPermissions ? "Connection" : "Welcome");
+  $(fromPermissions ? "provider" : "connectModel").focus();
+};
 $("connectModel").onclick = async () => {
   tabs("Connection");
   $("provider").focus();
-  await loadProvider(false, true);
+  if (!providerLoaded) {
+    providerLoaded = true;
+    await loadProvider(false, true);
+  }
 };
 $("tryLocal").onclick = () => {
   closeSettings();
@@ -734,6 +750,7 @@ async function save(listen) {
   }
   if (first && page !== "Permissions") {
     tabs("Permissions");
+    $("checkAll").focus();
     return;
   }
   const start = listen && canSpeak() && (!remove || !!$("key").value.trim());
@@ -771,10 +788,12 @@ async function save(listen) {
 }
 $("settings").onsubmit = (e) => {
   e.preventDefault();
-  save(first);
+  save(guided && first);
 };
 $("secondary").onclick = () =>
-  first && page === "Permissions" && canSpeak() ? save(false) : closeSettings();
+  guided && first && page === "Permissions" && canSpeak()
+    ? save(false)
+    : closeSettings();
 sky
   .invoke("settings")
   .then(async (saved) => {

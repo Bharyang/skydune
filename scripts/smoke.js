@@ -113,6 +113,13 @@ app
     );
     await run('$("connectModel").click()');
     await check('page==="Connection" && $("provider").value==="gemini"');
+    assert(await run('$("settingsTabs").hidden && !$("setupBack").hidden'));
+    await run('$("key").value="draft"; $("setupBack").click()');
+    await check('page==="Welcome" && !$("welcomePage").hidden');
+    await run('$("connectModel").click()');
+    assert(await run('page==="Connection" && $("key").value==="draft"'));
+    await run('$("back").click(); $("gear").click()');
+    await check('page==="Connection" && !$("settingsTabs").hidden');
     assert.equal(await run('$("connectionOptions").open'), false);
     await check(
       '$("language").value==="auto" && $("language").options.length>150',
@@ -120,6 +127,7 @@ app
     // People using local commands can skip onboarding entirely. This
     // preference must work without a saved connection or an API key.
     await run('$("tabOptions").click()');
+    assert.equal(await run('$("advancedPreferences").open'), false);
     assert.equal(await run('$("shareControls").checked'), false);
     assert.equal(
       await run('sky.invoke("settings").then(p=>p.shareControls)'),
@@ -669,7 +677,7 @@ app
       'document.documentElement.lang==="ko" && $("micPerm").textContent==="설정 ↗"',
     );
     assert.equal(await run('$("micRow").hidden'), false);
-    assert.equal(await run('$("prompt").placeholder'), "Opensky에 요청하세요…");
+    assert.equal(await run('$("prompt").placeholder'), "명령 입력");
     assert.equal(
       await run(
         '$("provider").querySelector("option[value=custom]").textContent',

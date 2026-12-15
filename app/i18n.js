@@ -131,12 +131,13 @@ const korean = {
   Dismiss: "닫기",
   "Welcome to Opensky": "Opensky에 오신 것을 환영합니다",
   "Control your desktop": "데스크톱 제어",
-  "Use voice or text to work across your apps.":
-    "음성이나 텍스트로 여러 앱에서 작업하세요.",
+  "Try a built-in command without an account. Connect a model for voice and screen tasks.":
+    "계정 없이 기본 명령을 사용해 보세요. 음성 및 화면 작업을 하려면 모델을 연결하세요.",
   "Connect a model": "모델 연결",
   "Try a local command": "로컬 명령 시도",
-  "Local commands work without an account.":
-    "계정 없이 로컬 명령을 사용할 수 있습니다.",
+  "Type a command": "명령 입력",
+  "Advanced preferences": "고급 환경설정",
+  Back: "뒤로",
   "Language and speed": "언어 및 속도",
   "Set up your desktop assistant": "데스크톱 도우미를 설정하세요",
   "Close settings": "설정 닫기",
@@ -415,11 +416,13 @@ const simplifiedChinese = {
   Dismiss: "关闭",
   "Welcome to Opensky": "欢迎使用 Opensky",
   "Control your desktop": "控制桌面",
-  "Use voice or text to work across your apps.":
-    "使用语音或文字在各个应用中操作。",
+  "Try a built-in command without an account. Connect a model for voice and screen tasks.":
+    "无需账号即可试用内置命令。连接模型后可使用语音和屏幕功能。",
   "Connect a model": "连接模型",
   "Try a local command": "试用本地命令",
-  "Local commands work without an account.": "无需账号即可使用本地命令。",
+  "Type a command": "输入命令",
+  "Advanced preferences": "高级偏好设置",
+  Back: "返回",
   "Language and speed": "语言和速度",
   "Set up your desktop assistant": "设置你的桌面助手",
   "Close settings": "关闭设置",
@@ -790,11 +793,13 @@ const traditionalChinese = {
   Dismiss: "關閉",
   "Welcome to Opensky": "歡迎使用 Opensky",
   "Control your desktop": "控制桌面",
-  "Use voice or text to work across your apps.":
-    "使用語音或文字在各個應用程式中操作。",
+  "Try a built-in command without an account. Connect a model for voice and screen tasks.":
+    "無需帳戶即可試用內建指令。連線至模型後可使用語音和螢幕功能。",
   "Connect a model": "連線至模型",
   "Try a local command": "試用本機指令",
-  "Local commands work without an account.": "無需帳戶即可使用本機指令。",
+  "Type a command": "輸入指令",
+  "Advanced preferences": "進階偏好設定",
+  Back: "返回",
   "Language and speed": "語言與速度",
   "Set up your desktop assistant": "設定你的桌面助理",
   "Close settings": "關閉設定",

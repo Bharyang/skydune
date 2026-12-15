@@ -22,7 +22,7 @@
           <input
             id="prompt"
             dir="auto"
-            placeholder="Ask Opensky…"
+            placeholder="Type a command"
             autocomplete="off"
             aria-label="Command"
           />
@@ -65,27 +65,32 @@
       </section>
       <form id="settings" hidden>
         <header>
-          <img src="../assets/icon.svg" width="36" alt="" />
-          <div>
-            <strong id="title">Welcome to Opensky</strong
-            ><small id="subtitle">Set up your desktop assistant</small>
-          </div>
+          <button type="button" id="setupBack" aria-label="Back" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M20 12H5m6-6-6 6 6 6" />
+            </svg>
+          </button>
+          <img src="../assets/icon.svg" width="24" alt="" />
+          <strong id="title">Opensky</strong>
           <button type="button" id="back" aria-label="Close settings">×</button>
         </header>
         <section id="welcomePage" aria-labelledby="welcomeTitle" hidden>
           <div class="welcome-copy">
             <h1 id="welcomeTitle">Control your desktop</h1>
-            <p>Use voice or text to work across your apps.</p>
+            <p>
+              Try a built-in command without an account. Connect a model for
+              voice and screen tasks.
+            </p>
           </div>
           <div class="welcome-actions">
-            <button type="button" class="primary" id="connectModel">
-              Connect a model
+            <button type="button" class="primary" id="tryLocal">
+              <span>Try a local command</span>
+              <kbd dir="ltr" aria-hidden="true">label Hello</kbd>
             </button>
-            <button type="button" id="tryLocal">Try a local command</button>
+            <button type="button" id="connectModel">Connect a model</button>
           </div>
-          <p class="welcome-hint">Local commands work without an account.</p>
         </section>
-        <nav id="settingsTabs">
+        <nav id="settingsTabs" aria-label="Settings">
           <button type="button" id="tabConnection">Connection</button
           ><button type="button" id="tabPermissions">Permissions</button
           ><button type="button" id="tabOptions">Preferences</button>
@@ -106,7 +111,6 @@
               <strong>Keep speech and screenshots on this computer</strong>
               <span>Ollama or MonstarX Studio with local Whisper</span>
             </button>
-            <p>You can review everything before saving.</p>
           </div>
           <div id="guideResult" hidden>
             <label for="guideProvider">Connection</label>
@@ -295,34 +299,33 @@
               type="checkbox"
               id="automaticUpdates"
           /></label>
-          <div id="controlOptions">
-            <label class="row" for="shareControls"
-              >Share control names with the model<input
-                type="checkbox"
-                id="shareControls"
-                aria-describedby="controlHint"
+          <details id="advancedPreferences">
+            <summary>Advanced preferences</summary>
+            <div id="controlOptions">
+              <label class="row" for="shareControls"
+                >Share control names with the model<input
+                  type="checkbox"
+                  id="shareControls"
+                  aria-describedby="controlHint"
+              /></label>
+              <p id="controlHint">
+                Opensky checks targets locally. This also sends active window
+                labels and positions with screen requests. Labels may include
+                private text you can’t see.
+              </p>
+            </div>
+            <label for="preferences">Custom instructions</label>
+            <textarea
+              id="preferences"
+              dir="auto"
+              maxlength="3000"
+              placeholder="How should Opensky work with you?"
+              rows="3"
+            ></textarea>
+            <label class="row"
+              >Slower mouse movement <input type="checkbox" id="slow"
             /></label>
-            <p id="controlHint">
-              Opensky checks targets locally. This also sends active window
-              labels and positions with screen requests. Labels may include
-              private text you can’t see.
-            </p>
-          </div>
-          <label for="preferences">Custom instructions</label>
-          <textarea
-            id="preferences"
-            dir="auto"
-            maxlength="3000"
-            placeholder="How should Opensky work with you?"
-            rows="3"
-          ></textarea>
-          <label class="row"
-            >Slower mouse movement <input type="checkbox" id="slow"
-          /></label>
-          <p>
-            While working, Opensky moves to the tray. Use the shortcut to bring
-            it back, or choose Stop from the tray.
-          </p>
+          </details>
           <details>
             <summary>Local commands & shortcuts</summary>
             <p>

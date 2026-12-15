@@ -76,15 +76,17 @@ app
       fs.writeFileSync(path.join(output, name + ".png"), png.toPNG());
       console.log(name, png.getSize());
     }
-    await shot("connect", '$("tabConnection").click()');
+    await shot("connect", "openSettings()");
     await shot("choose", '$("chooseSetup").click()');
     await shot("suggestion", 'suggest("chat")');
     await run('$("guideBack").click();$("guideBack").click()');
     await shot(
       "languages",
-      '$("language").value="ar";$("language").onchange()',
+      '$("connectionOptions").open=true; $("language").value="ar"; $("language").onchange()',
     );
-    await run('$("language").value="auto";$("language").onchange()');
+    await run(
+      '$("language").value="auto"; $("language").onchange(); $("connectionOptions").open=false',
+    );
     await shot("permissions", '$("tabPermissions").click()');
     await shot(
       "gemini",

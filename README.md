@@ -74,3 +74,5 @@ Run `npm run check` for formatting and unit checks and `npm run smoke` from a gr
 ## Credits and license
 
 Opensky is released under the [MIT License](LICENSE). This edition builds on [Saad Kamal and the Opensky contributors’ original project](https://github.com/saadkamal/opensky), with its history and copyright retained. See the upstream [demos](https://saadkamal.github.io/opensky/) and [translated guides](docs/languages/README.md).
+
+The desktop interface review used [Unslop by Damir Sokolovsky](https://github.com/heydamir/unslop).
