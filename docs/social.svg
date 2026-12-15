@@ -11,18 +11,7 @@
     <ellipse rx="272" ry="124"/>
     <circle cx="218" cy="-35" r="4" fill="#b5d5ff"/>
   </g>
-  <svg x="106" y="250" width="140" height="140" viewBox="0 0 128 128">
-  <defs>
-    <clipPath id="tile"><rect x="2" y="2" width="124" height="124" rx="28"/></clipPath>
-  </defs>
-  <g clip-path="url(#tile)">
-    <rect width="128" height="128" fill="#377bcb"/>
-    <circle cx="76" cy="55" r="24" fill="#ffdc99"/>
-    <path d="M16 48c3-6 10-8 15-4 4-3 10-1 12 4Z" fill="#c4e5ff"/>
-    <path d="M-2 88c13-10 26-10 39-4 8-13 24-17 36-9 12-6 22-2 29 6 10-4 20-1 28 5v44H-2Z" fill="#f0f8ff"/>
-    <path d="M-2 103c17-8 34-7 49-1 20-12 37-11 53-3 10-4 20-3 30 2v29H-2Z" fill="#c4e5ff"/>
-  </g>
-</svg>
+  <image x="106" y="250" width="140" height="140" href="icon.svg"/>
   <g font-family="Arial, sans-serif">
     <text x="281" y="330" font-size="102" font-weight="700" letter-spacing="-5" fill="#fff">Opensky</text>
     <text x="286" y="378" font-size="27" fill="#c9daff">Open-source desktop control by voice or text</text>
