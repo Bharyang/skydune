@@ -6,7 +6,7 @@
       http-equiv="Content-Security-Policy"
       content="default-src 'self'; media-src 'self' blob:; style-src 'self' 'unsafe-inline'"
     />
-    <title>Opensky</title>
+    <title>Skydune</title>
     <link rel="icon" href="../assets/icon.png" type="image/png" />
     <link rel="stylesheet" href="style.css" />
   </head>
@@ -16,8 +16,8 @@
         <img
           src="../assets/icon.svg"
           width="28"
-          alt="Opensky"
-          title="Drag to move Opensky"
+          alt="Skydune"
+          title="Drag to move Skydune"
         />
         <div id="entry">
           <input
@@ -72,7 +72,34 @@
             </svg>
           </button>
           <img src="../assets/icon.svg" width="24" alt="" />
-          <strong id="title">Opensky</strong>
+          <strong id="title">Skydune</strong>
+          <button
+            type="button"
+            id="tabPermissions"
+            class="headerTool"
+            aria-label="Permissions"
+            title="Permissions"
+            hidden
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 22s7-3.5 7-9V6l-7-3-7 3v7c0 5.5 7 9 7 9Z" />
+              <path d="m9 12 2 2 4-4" />
+            </svg>
+          </button>
+          <button
+            type="button"
+            id="tabOptions"
+            class="headerTool"
+            aria-label="Preferences"
+            title="Preferences"
+            hidden
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 7h7m4 0h5M4 17h3m4 0h9" />
+              <circle cx="13" cy="7" r="2.5" />
+              <circle cx="9" cy="17" r="2.5" />
+            </svg>
+          </button>
           <button type="button" id="back" aria-label="Close settings">×</button>
         </header>
         <section id="welcomePage" aria-labelledby="welcomeTitle" hidden>
@@ -89,57 +116,6 @@
               <kbd dir="ltr" aria-hidden="true">label Hello</kbd>
             </button>
             <button type="button" id="connectModel">Connect a model</button>
-          </div>
-        </section>
-        <section id="settingsHome" aria-labelledby="title" hidden>
-          <div class="settings-shortcut">
-            <span>Show Opensky</span><kbd id="shortcut" dir="ltr"></kbd>
-          </div>
-          <div class="settings-menu">
-            <button
-              type="button"
-              id="tabConnection"
-              aria-labelledby="connectionName"
-              aria-describedby="connectionSummary"
-            >
-              <span
-                ><strong id="connectionName">Model connection</strong
-                ><small id="connectionSummary"></small
-              ></span>
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="m9 6 6 6-6 6" />
-              </svg>
-            </button>
-            <button
-              type="button"
-              id="tabPermissions"
-              aria-labelledby="permissionsName"
-              aria-describedby="permissionsSummary"
-            >
-              <span
-                ><strong id="permissionsName">Device access</strong
-                ><small id="permissionsSummary"></small
-              ></span>
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="m9 6 6 6-6 6" />
-              </svg>
-            </button>
-            <button
-              type="button"
-              id="tabOptions"
-              aria-labelledby="preferencesName"
-              aria-describedby="preferencesSummary"
-            >
-              <span
-                ><strong id="preferencesName">Preferences</strong
-                ><small id="preferencesSummary"
-                  >Pointer, updates, and advanced options</small
-                ></span
-              >
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="m9 6 6 6-6 6" />
-              </svg>
-            </button>
           </div>
         </section>
         <section id="guidePage" hidden aria-labelledby="guideTitle">
@@ -181,24 +157,52 @@
           </div>
         </section>
         <section id="connectionPage" hidden>
-          <div class="row providerHeading">
-            <label for="provider">Provider</label>
+          <div class="row">
+            <h2 id="providerHeading">Choose a provider</h2>
             <button type="button" id="chooseSetup">Help me choose</button>
           </div>
-          <select id="provider">
-            <option value="chatgpt">ChatGPT subscription · Codex</option>
-            <option value="gemini">Gemini Live · Google AI Studio</option>
-            <option value="routerlive">Gemini Live · OpenRouter</option>
-            <option value="api">OpenAI API · Realtime</option>
-            <option value="openrouter">OpenRouter API</option>
-            <option value="vercel">Vercel AI Gateway</option>
-            <option value="custom">OpenAI-compatible API</option>
-            <optgroup label="On this computer">
-              <option value="studio">MonstarX Studio</option>
-              <option value="ollama">Ollama</option>
-              <option value="minicpm">MiniCPM Live · Experimental</option>
-            </optgroup>
-          </select>
+          <div
+            class="providerChoices"
+            role="group"
+            aria-labelledby="providerHeading"
+          >
+            <button type="button" data-provider="gemini" aria-pressed="false">
+              <strong>Google AI Studio</strong><small>Free tier</small>
+            </button>
+            <button
+              type="button"
+              data-provider="openrouter"
+              aria-pressed="false"
+            >
+              <strong>OpenRouter</strong><small>Free models</small>
+            </button>
+            <button type="button" data-provider="ollama" aria-pressed="false">
+              <strong>Ollama</strong><small>On this computer</small>
+            </button>
+            <button type="button" data-provider="claude" aria-pressed="false">
+              <strong>Claude API</strong><small>Anthropic billing</small>
+            </button>
+          </div>
+          <details id="allProviders">
+            <summary>
+              <span>All providers</span><bdi id="providerSummary"></bdi>
+            </summary>
+            <select id="provider" aria-label="Provider">
+              <option value="chatgpt">ChatGPT subscription · Codex</option>
+              <option value="gemini">Gemini Live · Google AI Studio</option>
+              <option value="routerlive">Gemini Live · OpenRouter</option>
+              <option value="api">OpenAI API · Realtime</option>
+              <option value="claude">Claude API · Anthropic</option>
+              <option value="openrouter">OpenRouter API</option>
+              <option value="vercel">Vercel AI Gateway</option>
+              <option value="custom">OpenAI-compatible API</option>
+              <optgroup label="On this computer">
+                <option value="studio">MonstarX Studio</option>
+                <option value="ollama">Ollama</option>
+                <option value="minicpm">MiniCPM Live · Experimental</option>
+              </optgroup>
+            </select>
+          </details>
           <div id="plan" class="row">
             <span id="account" role="status"></span
             ><button id="login" type="button" hidden>Sign in ↗</button>
@@ -216,12 +220,14 @@
               Whisper server.
             </p>
           </div>
-          <div id="localPanel" hidden>
-            <div class="row">
-              <span id="localState" role="status"></span>
-              <button id="rescan" type="button">Refresh</button>
+          <div id="primaryLocalOptions">
+            <div id="localPanel" hidden>
+              <div class="row">
+                <span id="localState" role="status"></span>
+                <button id="rescan" type="button">Refresh</button>
+              </div>
+              <button type="button" id="localGuide">Local setup guide ↗</button>
             </div>
-            <button type="button" id="localGuide">Local setup guide ↗</button>
           </div>
           <div id="customBase" hidden>
             <label for="baseUrl">Base URL</label>
@@ -236,10 +242,17 @@
             <p id="baseHint" role="status"></p>
           </div>
           <div id="api" hidden>
-            <div class="row">
-              <label for="key" id="keyLabel">OpenAI API key</label>
-              <button type="button" id="getKey" hidden>Get a key ↗</button>
+            <div id="keySetup" hidden>
+              <div class="row">
+                <strong>Get your API key</strong>
+                <button type="button" id="getKey">Open provider ↗</button>
+              </div>
+              <p id="keySetupDetail"></p>
+              <button type="button" id="providerPricing" hidden>
+                Pricing and limits ↗
+              </button>
             </div>
+            <label for="key" id="keyLabel">OpenAI API key</label>
             <div class="row">
               <input
                 id="key"
@@ -269,6 +282,7 @@
           <p id="fallback" hidden></p>
           <details id="connectionOptions">
             <summary>More connection options</summary>
+            <div id="advancedLocalOptions"></div>
             <div class="languagePicker">
               <label for="language">Language</label>
               <select id="language" aria-describedby="languageHint"></select>
@@ -326,6 +340,9 @@
           </div>
         </section>
         <section id="optionsPage" hidden>
+          <div class="settings-shortcut">
+            <span>Show Skydune</span><kbd id="shortcut" dir="ltr"></kbd>
+          </div>
           <label class="row" for="pointerMode">
             Pointer tolerance
             <select id="pointerMode" aria-describedby="pointerHint">
@@ -339,7 +356,7 @@
           </p>
           <div class="permission">
             <div>
-              <strong id="appVersion">Opensky</strong>
+              <strong id="appVersion">Skydune</strong>
               <p id="updateStatus" aria-live="polite">Updates from GitHub</p>
             </div>
             <button type="button" id="checkUpdates">Check for Updates</button>
@@ -359,7 +376,7 @@
                   aria-describedby="controlHint"
               /></label>
               <p id="controlHint">
-                Opensky checks targets locally. This also sends active window
+                Skydune checks targets locally. This also sends active window
                 labels and positions with screen requests. Labels may include
                 private text you can’t see.
               </p>
@@ -369,7 +386,7 @@
               id="preferences"
               dir="auto"
               maxlength="3000"
-              placeholder="How should Opensky work with you?"
+              placeholder="How should Skydune work with you?"
               rows="3"
             ></textarea>
             <label class="row"

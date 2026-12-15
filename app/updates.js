@@ -1,5 +1,5 @@
 const { translate } = require("./i18n");
-const repository = "Bharyang/opensky";
+const repository = "Bharyang/skydune";
 const github = "https://github.com/" + repository + "/releases";
 const catalog =
   "https://api.github.com/repos/" + repository + "/releases?per_page=30";
@@ -16,7 +16,9 @@ function newer(a, b) {
 // The newest release can target just one OS. Never offer a prerelease,
 // downgrade, differently named asset, or a URL supplied by the renderer.
 function findUpdate(releases, current, platform, arch) {
-  if (!Array.isArray(releases) || !versionPattern.test(current))
+  const preview = /^([0-9.]+)-preview\.[1-9]\d*$/.exec(current);
+  const installed = preview?.[1] ?? current;
+  if (!Array.isArray(releases) || !versionPattern.test(installed))
     throw Error("Unexpected release data.");
   let best;
   for (const release of releases) {
@@ -33,7 +35,8 @@ function findUpdate(releases, current, platform, arch) {
     const version = release.tag_name.slice(1);
     if (
       !versionPattern.test(version) ||
-      !newer(version, best?.version ?? current)
+      (!newer(version, best?.version ?? installed) &&
+        !(preview && !best && version === installed))
     )
       continue;
     const assets = new Set(
@@ -50,7 +53,7 @@ function findUpdate(releases, current, platform, arch) {
       ],
     }[platform];
     if (!target) continue;
-    const prefix = "Opensky-" + version + "-";
+    const prefix = "Skydune-" + version + "-";
     const file = prefix + target[0];
     const manual =
       platform === "linux"
@@ -131,7 +134,7 @@ class Updates {
     const response = await this.request(catalog, {
       headers: {
         Accept: "application/vnd.github+json",
-        "User-Agent": "Opensky-update-check",
+        "User-Agent": "Skydune-update-check",
       },
       redirect: "error",
       signal: AbortSignal.timeout(12000),
@@ -148,7 +151,7 @@ class Updates {
     const result = await this.dialog.showMessageBox({
       type: "info",
       icon: this.icon,
-      title: this.tr("Opensky updates"),
+      title: this.tr("Skydune updates"),
       message,
       detail,
       buttons: action ? [this.tr(action), this.tr("Later")] : [this.tr("OK")],
@@ -166,7 +169,7 @@ class Updates {
       if (!update) {
         if (manual)
           await this.confirm(
-            this.tr("Opensky is up to date"),
+            this.tr("Skydune is up to date"),
             this.tr(
               "You’re running {version}. No newer compatible download is available.",
               { version: this.current },
@@ -174,7 +177,7 @@ class Updates {
           );
         return;
       }
-      const available = this.tr("Opensky {version} is available", {
+      const available = this.tr("Skydune {version} is available", {
         version: update.version,
       });
       if (!manual) {
@@ -226,7 +229,7 @@ class Updates {
         );
       if (
         await this.confirm(
-          this.tr("Opensky {version} is ready", { version: update.version }),
+          this.tr("Skydune {version} is ready", { version: update.version }),
           this.tr(
             "Restart to install the update. Your preferences will be preserved.",
           ),
@@ -292,7 +295,7 @@ class Updates {
     if (!check?.isUpdateAvailable) throw Error("Update unavailable");
     verifyManifest(check.updateInfo, update);
     this.progress(
-      this.tr("Downloading Opensky {version}…", { version: update.version }),
+      this.tr("Downloading Skydune {version}…", { version: update.version }),
     );
     await engine.downloadUpdate();
     this.progress("");

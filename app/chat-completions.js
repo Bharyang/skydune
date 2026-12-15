@@ -2,6 +2,7 @@ const { Speech } = require("./speech");
 const { readMessage } = require("./chat-stream");
 const { instructions } = require("./realtime");
 const { tool, validate, LocalCommands } = require("./commands");
+const { ready, transcribe } = require("./local-services");
 
 class ChatCompletions {
   constructor(key, callbacks, request = fetch) {
@@ -24,11 +25,49 @@ class ChatCompletions {
   audio(data) {
     this.speech.push(data);
   }
+  async complete(messages, signal, onText) {
+    const { label, endpoint, headers, stream } = this.constructor;
+    const res = await this.request(endpoint ?? this.endpoint, {
+      method: "POST",
+      redirect: "error",
+      signal,
+      headers: {
+        ...(this.key ? { Authorization: "Bearer " + this.key } : {}),
+        "Content-Type": "application/json",
+        ...headers,
+      },
+      body: JSON.stringify({
+        model: this.model,
+        ...(stream ? { stream: true } : {}),
+        messages,
+        tools: [
+          {
+            type: "function",
+            function: {
+              name: tool.name,
+              description: tool.description,
+              parameters: tool.parameters,
+            },
+          },
+        ],
+        ...this.options?.(),
+      }),
+    });
+    if (!res.ok)
+      throw Error(
+        {
+          401: "Check your " + label + " API key.",
+          402: label + " needs more credits.",
+          429: label + " rate limit reached. Try again shortly.",
+        }[res.status] ||
+          label + " returned " + res.status + ". Check model availability.",
+      );
+    return readMessage(res, signal, onText, label);
+  }
   async ask(text, audio, pending) {
     if (this.closed) return;
     this.turn?.abort();
     const { label } = this.constructor;
-    const endpoint = this.constructor.endpoint ?? this.endpoint;
     const turn = pending?.controller ?? new AbortController();
     this.turn = turn;
     try {
@@ -84,48 +123,12 @@ class ChatCompletions {
           turn.signal,
           AbortSignal.timeout(90000),
         ]);
-        const res = await this.request(endpoint, {
-          method: "POST",
-          redirect: "error",
-          signal: requestSignal,
-          headers: {
-            ...(this.key ? { Authorization: "Bearer " + this.key } : {}),
-            "Content-Type": "application/json",
-            ...this.constructor.headers,
-          },
-          body: JSON.stringify({
-            model: this.model,
-            ...(this.constructor.stream ? { stream: true } : {}),
-            messages,
-            tools: [
-              {
-                type: "function",
-                function: {
-                  name: tool.name,
-                  description: tool.description,
-                  parameters: tool.parameters,
-                },
-              },
-            ],
-            ...this.options?.(),
-          }),
-        });
-        if (!res.ok)
-          throw Error(
-            {
-              401: "Check your " + label + " API key.",
-              402: label + " needs more credits.",
-              429: label + " rate limit reached. Try again shortly.",
-            }[res.status] ||
-              label + " returned " + res.status + ". Check model availability.",
-          );
-        const message = await readMessage(
-          res,
+        const message = await this.complete(
+          messages,
           requestSignal,
           (partial) => {
             if (!turn.signal.aborted) this.status(partial);
           },
-          label,
         );
         if (turn.signal.aborted) return;
         if (!message) throw Error("No response from " + label + ".");
@@ -187,4 +190,20 @@ class ChatCompletions {
     this.error(message);
   }
 }
+
+class WhisperGateway extends ChatCompletions {
+  static rate = 16000;
+
+  constructor(...args) {
+    super(...args);
+    this.speech.useLocalTranscription((audio, signal) =>
+      transcribe(audio, this.request, signal, this.language),
+    );
+  }
+  voiceReady() {
+    return ready("whisper", this.request);
+  }
+}
+
 module.exports = ChatCompletions;
+module.exports.WhisperGateway = WhisperGateway;

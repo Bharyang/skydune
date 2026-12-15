@@ -2,6 +2,11 @@ name: Build Windows and macOS packages
 
 on:
   workflow_dispatch:
+    inputs:
+      publish_preview:
+        description: Publish verified packages as a GitHub prerelease
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -51,22 +56,22 @@ jobs:
         shell: pwsh
         run: |
           $version = node -p 'require("./package.json").version'
-          $prefix = "Opensky-$version-win-x64"
+          $prefix = "Skydune-$version-win-x64"
           $setup = (Resolve-Path "dist/$prefix-Setup.exe").Path
           $zip = (Resolve-Path "dist/$prefix.zip").Path
-          $portable = Join-Path $env:RUNNER_TEMP 'opensky-portable'
-          $installed = Join-Path $env:RUNNER_TEMP 'opensky-installed'
+          $portable = Join-Path $env:RUNNER_TEMP 'skydune-portable'
+          $installed = Join-Path $env:RUNNER_TEMP 'skydune-installed'
           Expand-Archive -LiteralPath $zip -DestinationPath $portable
           $proc = Start-Process -FilePath $setup -ArgumentList "/S", "/D=$installed" -Wait -PassThru -WindowStyle Hidden
           if ($proc.ExitCode -ne 0) { throw "Installer exited with $($proc.ExitCode)" }
-          foreach ($name in @("Opensky.exe", "resources/app.asar", "resources/LICENSE")) {
+          foreach ($name in @("Skydune.exe", "resources/app.asar", "resources/LICENSE")) {
             $a = (Get-FileHash -LiteralPath (Join-Path $portable $name)).Hash
             $b = (Get-FileHash -LiteralPath (Join-Path $installed $name)).Hash
             if ($a -ne $b) { throw "Installed file differs from ZIP at $name" }
           }
-          $uninstaller = Join-Path $installed "Uninstall Opensky.exe"
+          $uninstaller = Join-Path $installed "Uninstall Skydune.exe"
           $proc = Start-Process -FilePath $uninstaller -ArgumentList "/S" -Wait -PassThru -WindowStyle Hidden
-          if ($proc.ExitCode -ne 0 -or (Test-Path (Join-Path $installed "Opensky.exe"))) {
+          if ($proc.ExitCode -ne 0 -or (Test-Path (Join-Path $installed "Skydune.exe"))) {
             throw "Uninstall did not complete"
           }
       - name: Build macOS disk image and ZIP
@@ -79,13 +84,13 @@ jobs:
         run: |
           set -euo pipefail
           version="$(node -p 'require("./package.json").version')"
-          prefix="Opensky-$version-mac-$TARGET_ARCH"
+          prefix="Skydune-$version-mac-$TARGET_ARCH"
           hdiutil verify "dist/$prefix.dmg"
-          ditto -x -k "dist/$prefix.zip" "$RUNNER_TEMP/opensky-portable"
-          bundle="$RUNNER_TEMP/opensky-portable/Opensky.app"
+          ditto -x -k "dist/$prefix.zip" "$RUNNER_TEMP/skydune-portable"
+          bundle="$RUNNER_TEMP/skydune-portable/Skydune.app"
           test -f "$bundle/Contents/Resources/LICENSE"
           test -f "$bundle/Contents/Resources/app.asar"
-          test "$(lipo -archs "$bundle/Contents/MacOS/Opensky")" = "$TARGET_ARCH"
+          test "$(lipo -archs "$bundle/Contents/MacOS/Skydune")" = "$TARGET_ARCH"
           codesign --verify --deep --strict "$bundle"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
@@ -94,6 +99,68 @@ jobs:
           compression-level: 0
           if-no-files-found: error
           path: |
-            dist/Opensky-*-Setup.exe
-            dist/Opensky-*.dmg
-            dist/Opensky-*.zip
+            dist/Skydune-*-Setup.exe
+            dist/Skydune-*.dmg
+            dist/Skydune-*.zip
+
+  publish-preview:
+    if: inputs.publish_preview && github.ref == 'refs/heads/main'
+    needs: desktop
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    concurrency:
+      group: publish-desktop-preview
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          path: release-assets
+          merge-multiple: true
+      - name: Publish the verified preview
+        env:
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          version="$(node -p 'require("./package.json").version')"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+-preview\.[1-9][0-9]*$ ]]
+          tag="v$version"
+          name="Skydune-$version"
+          downloads="$GITHUB_SERVER_URL/$GH_REPO/releases/download/$tag"
+          assets=(
+            "$name-win-x64-Setup.exe"
+            "$name-win-x64.zip"
+            "$name-mac-arm64.dmg"
+            "$name-mac-arm64.zip"
+            "$name-mac-x64.dmg"
+            "$name-mac-x64.zip"
+          )
+          cd release-assets
+          sha256sum "${assets[@]}" > SHA256SUMS
+          cat > "$RUNNER_TEMP/preview-notes.md" <<EOF
+          Skydune is an MIT-licensed, open-source desktop assistant and alternative to OpenAI Skydive.
+
+          This preview includes the redesigned Connection screen, direct Claude API support, and connectors for Google AI Studio, OpenRouter, and Ollama.
+
+          | Platform | Download |
+          | --- | --- |
+          | Windows x64 | [$name-win-x64-Setup.exe]($downloads/$name-win-x64-Setup.exe) |
+          | macOS Apple Silicon | [$name-mac-arm64.dmg]($downloads/$name-mac-arm64.dmg) |
+          | macOS Intel | [$name-mac-x64.dmg]($downloads/$name-mac-x64.dmg) |
+
+          ZIP downloads and SHA-256 checksums are in Assets. The Windows installer is unsigned. The macOS app is ad hoc signed and unnotarized.
+
+          To try Claude, open **Connection → Claude API**, enter a key from the [Claude Console](https://platform.claude.com/settings/keys), then connect. Anthropic API billing applies.
+          EOF
+          if draft="$(gh release view "$tag" --json isDraft --jq .isDraft 2>/dev/null)"; then
+            [[ "$draft" == true ]]
+            gh release upload "$tag" "${assets[@]}" SHA256SUMS --clobber
+          else
+            gh release create "$tag" "${assets[@]}" SHA256SUMS --draft --prerelease \
+              --target "$GITHUB_SHA" --title "Skydune $version" --notes-file "$RUNNER_TEMP/preview-notes.md"
+          fi
+          gh release edit "$tag" --draft=false --prerelease --latest=false

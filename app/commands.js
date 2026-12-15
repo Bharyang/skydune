@@ -52,7 +52,7 @@ function spoken(input) {
     .replace(/[.!?]+$/, "")
     .trim()
     .replace(/\s+/g, " ")
-    .replace(/^(?:hey,? )?open ?sky,? /, "")
+    .replace(/^(?:hey,? )?(?:sky ?dune|open ?sky),? /, "")
     .replace(/^(?:can you |could you )/, "")
     .replace(/^please,? /, "")
     .replace(/,? please$/, "");

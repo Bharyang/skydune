@@ -5,7 +5,7 @@ const { translate } = require("../app/i18n");
 const release = (version, ...names) => ({
   tag_name: "v" + version,
   assets: names.map((name) => ({
-    name: name.startsWith("latest") ? name : "Opensky-" + version + "-" + name,
+    name: name.startsWith("latest") ? name : "Skydune-" + version + "-" + name,
     state: "uploaded",
   })),
 });
@@ -14,7 +14,7 @@ const manifest = {
   version: "0.10.1",
   files: [
     {
-      url: "Opensky-0.10.1-mac-arm64.zip",
+      url: "Skydune-0.10.1-mac-arm64.zip",
       sha512: Buffer.alloc(64).toString("base64"),
     },
   ],
@@ -47,6 +47,22 @@ test("updates select the newest stable platform and architecture, even for split
     findUpdate([release("0.8.8", "linux-x64.tar.gz")], "0.8.0", "linux", "x64")
       .automatic,
     false,
+  );
+});
+test("a preview can update to its corresponding stable release", () => {
+  const current = "0.10.1-preview.1";
+  const older = release("0.10.0", "mac-arm64.zip");
+  const preview = {
+    ...release("0.10.1-preview.2", "mac-arm64.zip"),
+    prerelease: true,
+  };
+  assert.equal(
+    findUpdate([older, preview], current, "darwin", "arm64"),
+    undefined,
+  );
+  assert.equal(
+    findUpdate([older, preview, mac], current, "darwin", "arm64").version,
+    "0.10.1",
   );
 });
 test("manifest must match the selected version, filename and SHA-512 format", () => {
@@ -89,7 +105,7 @@ function fixture(answers, overrides = {}) {
     request: async (url) => {
       assert.match(
         url,
-        /^https:\/\/api.github.com\/repos\/Bharyang\/opensky\/releases\?/,
+        /^https:\/\/api.github.com\/repos\/Bharyang\/skydune\/releases\?/,
       );
       return Response.json([mac]);
     },
@@ -115,7 +131,7 @@ test("download and restart are separate user choices", async () => {
   assert.equal(engine.autoDownload, false);
   assert.ok(
     events.includes(
-      "https://github.com/Bharyang/opensky/releases/download/v0.10.1/",
+      "https://github.com/Bharyang/skydune/releases/download/v0.10.1/",
     ),
   );
   assert.ok(!events.includes("install"));
@@ -140,7 +156,7 @@ test("Chinese update prompts preserve version numbers and the choice to defer", 
     });
     await client.check();
     assert.deepEqual(prompt.buttons, [download, later]);
-    assert.match(prompt.message, /Opensky 0\.10\.1/);
+    assert.match(prompt.message, /Skydune 0\.10\.1/);
     assert.match(prompt.detail, /0\.6\.2/);
     assert.equal(prompt.cancelId, 1);
     assert.deepEqual(events, []);
@@ -167,7 +183,7 @@ test("a source build only opens the official release page", async () => {
   await client.check();
   assert.equal(
     target,
-    "https://github.com/Bharyang/opensky/releases/tag/v0.10.1",
+    "https://github.com/Bharyang/skydune/releases/tag/v0.10.1",
   );
   assert.deepEqual(events, ["View release"]);
 });

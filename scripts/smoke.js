@@ -12,6 +12,7 @@ const {
   clipboard,
   ipcMain,
   nativeImage,
+  shell,
 } = require("electron");
 const { setTimeout: wait } = require("node:timers/promises");
 const { once } = require("node:events");
@@ -29,6 +30,7 @@ process.env.OPENSKY_CUSTOM_API_KEY = "synthetic-gateway-key";
 process.env.OPENSKY_CUSTOM_BASE_URL = "https://gateway.example.com/team/v1/";
 delete process.env.OPENROUTER_API_KEY;
 delete process.env.GEMINI_API_KEY;
+delete process.env.ANTHROPIC_API_KEY;
 delete process.env.HYPRLAND_INSTANCE_SIGNATURE;
 require("../app/codex").Server = class {
   async account() {
@@ -42,14 +44,25 @@ const logTiming = (...args) => {
   if (!process.env.CI) console.log(...args);
 };
 require("../app/main");
+const externalLinks = [];
+shell.openExternal = async (url) => {
+  externalLinks.push(url);
+};
+ipcMain.removeHandler("routerModels");
+ipcMain.handle("routerModels", () => [
+  { id: "google/gemini-4-neon", audio: true },
+]);
 let whisperReady = true;
 ipcMain.removeHandler("gatewayModels");
 ipcMain.handle("gatewayModels", (_, id) => ({
-  models: [
-    { id: "google/vision" },
-    { id: "google/gemini-4-neon-fast" },
-    { id: "openai/gpt-5.4-mini" },
-  ],
+  models:
+    id === "claude"
+      ? [{ id: "claude-sonnet-5-5" }]
+      : [
+          { id: "google/vision" },
+          { id: "google/gemini-4-neon-fast" },
+          { id: "openai/gpt-5.4-mini" },
+        ],
   speech: id === "custom" || (id === "chatgpt" && whisperReady),
 }));
 ipcMain.removeHandler("localModels");
@@ -101,7 +114,7 @@ app
       bar.getBounds(),
     );
     await check('page==="Welcome" && !$("welcomePage").hidden');
-    assert(await run('$("connectionPage").hidden && $("settingsHome").hidden'));
+    assert(await run('$("connectionPage").hidden && $("tabOptions").hidden'));
     await run('$("tryLocal").click()');
     await check('!$("command").hidden && $("prompt").value==="label Hello"');
     await check('$("answer").textContent==="Press Enter to run the example"');
@@ -119,16 +132,51 @@ app
         '!$("modelOptions").open && $("modelSummary").textContent==="gemini-4-live"',
       ),
     );
-    assert(await run('$("settingsHome").hidden && !$("setupBack").hidden'));
+    assert(
+      await run(
+        '!$("tabPermissions").hidden && !$("tabOptions").hidden && !$("setupBack").hidden',
+      ),
+    );
+    await run('$("getKey").onclick()');
+    assert.equal(externalLinks.at(-1), "https://aistudio.google.com/apikey");
+    await run('$("providerPricing").onclick()');
+    assert.equal(
+      externalLinks.at(-1),
+      "https://aistudio.google.com/docs/pricing#gemini-4-live",
+    );
+    await run('document.querySelector("[data-provider=openrouter]").onclick()');
+    await check('selected()==="openrouter" && modelId()==="openrouter/free"');
+    await run('$("getKey").onclick()');
+    assert.equal(externalLinks.at(-1), "https://openrouter.ai/settings/keys");
+    await run('$("providerPricing").onclick()');
+    assert.equal(externalLinks.at(-1), "https://openrouter.ai/openrouter/free");
+    await run('document.querySelector("[data-provider=claude]").onclick()');
+    await check('selected()==="claude" && modelId()==="claude-sonnet-5-5"');
+    assert(
+      await run(
+        '$("keyLabel").textContent==="Anthropic API key" && !canSpeak()',
+      ),
+    );
+    await run('$("getKey").onclick()');
+    assert.equal(
+      externalLinks.at(-1),
+      "https://platform.claude.com/keys/api-keys",
+    );
+    await run('$("providerPricing").onclick()');
+    assert.equal(
+      externalLinks.at(-1),
+      "https://platform.claude.com/docs/en/about-claude/pricing",
+    );
+    await run('document.querySelector("[data-provider=gemini]").onclick()');
     await run('$("key").value="draft"; $("setupBack").click()');
     await check('page==="Welcome" && !$("welcomePage").hidden');
     await run('$("connectModel").click()');
     assert(await run('page==="Connection" && $("key").value==="draft"'));
     await run('$("back").click(); $("gear").click()');
-    await check('page==="Settings" && !$("settingsHome").hidden');
+    await check('page==="Connection" && !$("connectionPage").hidden');
     assert(
       await run(
-        '$("settingsActions").hidden && $("connectionPage").hidden && $("connectionSummary").textContent==="No model connected"',
+        '$("setupBack").hidden && !$("tabPermissions").hidden && !$("tabOptions").hidden',
       ),
     );
     await run('$("tabPermissions").click()');
@@ -136,7 +184,7 @@ app
     await run('$("setupBack").click()');
     assert(
       await run(
-        'page==="Settings" && document.activeElement===$("tabPermissions")',
+        'page==="Connection" && document.activeElement.dataset.provider==="gemini"',
       ),
     );
     assert.equal(await run('$("connectionOptions").open'), false);
@@ -180,7 +228,7 @@ app
     assert.equal(localSettings.onboarded, false);
     await check('$("preferencesStatus").textContent==="Preferences saved"');
     await run('$("preferences").value=""; $("savePreferences").onclick()');
-    await run('$("setupBack").click(); $("tabConnection").onclick()');
+    await run('$("setupBack").onclick()');
     console.log("Controller preference saved without a provider");
     for (let i = 0; i < 100 && bar.getBounds().height <= 300; i++)
       await wait(50);

@@ -148,6 +148,7 @@ textarea {
 }
 #command button,
 #setupBack,
+.headerTool,
 #back {
   width: 32px;
   height: 32px;
@@ -320,7 +321,7 @@ kbd {
 #settings > section:not(#welcomePage) {
   padding-top: 16px;
 }
-#settingsHome .settings-shortcut {
+.settings-shortcut {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -331,35 +332,64 @@ kbd {
   border-radius: var(--radius);
   color: var(--muted);
 }
-#settingsHome .settings-menu button {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  min-height: 60px;
-  width: 100%;
+#providerHeading {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+}
+.providerChoices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+.providerChoices button {
+  min-height: 52px;
   text-align: start;
-  padding: 8px 12px;
-  border-radius: 0;
-  border-bottom: 1px solid var(--line);
+  padding: 8px;
+  border-color: var(--line);
 }
-#settingsHome .settings-menu button:last-child {
-  border-bottom-color: transparent;
+.providerChoices [aria-pressed="true"] {
+  background: var(--field);
+  border-color: var(--accent);
 }
-#settingsHome .settings-menu strong {
+.providerChoices strong {
   display: block;
   color: var(--ink);
   font-weight: 600;
 }
-#settingsHome .settings-menu small {
+.providerChoices small {
   display: block;
   margin-top: 2px;
   font-size: 12px;
   color: var(--muted);
-  overflow-wrap: anywhere;
 }
-#settingsHome .settings-menu svg {
-  flex: none;
+#allProviders {
+  margin-block: 12px;
+}
+#providerSummary {
+  float: inline-end;
+  color: var(--muted);
+}
+#keySetup {
+  padding: 12px;
+  margin-top: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--field);
+}
+#keySetup strong {
+  font-weight: 600;
+}
+#keySetup p {
+  margin: 4px 0 0;
+}
+#keySetup button {
+  padding-block: 4px;
+}
+#providerPricing {
+  margin-top: 4px;
+  padding-inline-start: 0;
 }
 .access-heading,
 .preference-actions {
@@ -407,12 +437,8 @@ details {
   margin-top: 8px;
   border-top: 1px solid var(--line);
 }
-.providerHeading label,
 .languagePicker label {
   margin: 0;
-}
-.providerHeading {
-  margin-bottom: 4px;
 }
 #language,
 #pointerMode {
@@ -469,6 +495,7 @@ details {
   margin-top: 8px;
 }
 #getKey,
+#providerPricing,
 #login,
 #chooseSetup,
 #guideBack,

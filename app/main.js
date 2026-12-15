@@ -35,11 +35,13 @@ const { Gemini } = require("./gemini");
 const LocalVision = require("./local-vision");
 const MiniCPM = require("./minicpm");
 const { Vercel, CustomGateway, gatewayModels } = require("./vercel");
+const Claude = require("./claude");
 const { ready, discover, localSetup } = require("./local-services");
 const { Subscription, Server } = require("./codex");
 const { OpenRouter, catalog } = require("./openrouter");
 const {
   availableKey,
+  claudeModels,
   modelSettings,
   credentials,
   readKey,
@@ -175,7 +177,7 @@ const updates = new Updates({
   busy: () => busy || voice,
   beforeRestart: () => stop(),
   progress: (text) => {
-    tray?.setToolTip(text || (voice ? listeningTip() : "Opensky"));
+    tray?.setToolTip(text || (voice ? listeningTip() : "Skydune"));
     ui("updateProgress", text);
   },
 });
@@ -224,7 +226,11 @@ function settings() {
 }
 ipcMain.handle("gatewayModels", async (_, id) => {
   const [models, speech] = await Promise.all([
-    id === "vercel" ? gatewayModels().catch(() => []) : [],
+    id === "vercel"
+      ? gatewayModels().catch(() => [])
+      : id === "claude"
+        ? claudeModels.map((id) => ({ id }))
+        : [],
     ready("whisper").then(
       () => true,
       () => false,
@@ -259,7 +265,7 @@ ipcMain.handle("permissions", async (_, action) => {
     shell.openExternal("ms-settings:privacy-microphone");
   if (action === "help" && linux)
     shell.openExternal(
-      "https://github.com/Bharyang/opensky/blob/main/docs/linux.md",
+      "https://github.com/Bharyang/skydune/blob/main/docs/linux.md",
     );
   return permissionState();
 });
@@ -339,22 +345,22 @@ function stop(message = "") {
   live = null;
   voice = busy = false;
   visibility?.restore();
-  tray?.setToolTip("Opensky");
+  tray?.setToolTip("Skydune");
   globalShortcut.unregister("Escape");
   ui("reset");
   status(message);
 }
 function listeningTip() {
   return liveModels[provider()] || provider() === "minicpm"
-    ? tr("Opensky · Sharing screen and microphone")
-    : tr("Opensky · Listening");
+    ? tr("Skydune · Sharing screen and microphone")
+    : tr("Skydune · Listening");
 }
 function finish(message) {
   if (guard.unverified)
     message = tr("No visible change. Check the result before continuing.");
   guard.reset();
   visibility?.restore();
-  tray?.setToolTip(voice ? listeningTip() : "Opensky");
+  tray?.setToolTip(voice ? listeningTip() : "Skydune");
   disarm();
   busy = false;
   status(message);
@@ -571,7 +577,7 @@ async function execute(steps, localOnly) {
       if (token !== epoch) return;
       const file = path.join(
         app.getPath("videos"),
-        "Opensky-" + Date.now() + ".webm",
+        "Skydune-" + Date.now() + ".webm",
       );
       await fs.promises.writeFile(file, Buffer.from(data));
       result = localOnly
@@ -690,6 +696,8 @@ function connect() {
     throw Error(tr("Add your Vercel AI Gateway API key in Settings."));
   if (mode === "openrouter" && !key)
     throw Error(tr("Add your OpenRouter API key in Settings."));
+  if (mode === "claude" && !key)
+    throw Error(tr("Add your Anthropic API key in Settings."));
   if (mode === "api" && !key)
     throw Error(
       tr("Add an OpenAI API key in Settings for voice and screen requests."),
@@ -697,6 +705,7 @@ function connect() {
   const Client = {
     chatgpt: Subscription,
     api: Live,
+    claude: Claude,
     gemini: Gemini,
     routerlive: Gemini,
     ollama: LocalVision,
@@ -709,7 +718,7 @@ function connect() {
   let settled;
   function prepare() {
     if (visibility.park()) {
-      tray.setToolTip(voice ? listeningTip() : tr("Opensky · Working"));
+      tray.setToolTip(voice ? listeningTip() : tr("Skydune · Working"));
       settled = delay(55);
     }
   }
@@ -790,10 +799,25 @@ ipcMain.handle("localModels", (_, id) => discover(id));
 ipcMain.handle("localSetup", () => localSetup());
 ipcMain.handle("localGuide", () =>
   shell.openExternal(
-    "https://github.com/Bharyang/opensky/blob/main/docs/local.md",
+    "https://github.com/saadkamal/opensky/blob/main/docs/local.md",
   ),
 );
-ipcMain.handle("getKey", (_, id) => {
+ipcMain.handle("getKey", (_, id, action) => {
+  if (action === "pricing") {
+    if (id === "gemini")
+      return shell.openExternal(
+        "https://aistudio.google.com/docs/pricing#gemini-4-live",
+      );
+    if (id === "openrouter")
+      return shell.openExternal("https://openrouter.ai/openrouter/free");
+    if (id === "routerlive")
+      return shell.openExternal("https://openrouter.ai/google/gemini-3.8-live");
+    if (id === "claude")
+      return shell.openExternal(
+        "https://platform.claude.com/docs/en/about-claude/pricing",
+      );
+    return;
+  }
   if (id === "vercel")
     return shell.openExternal(
       "https://vercel.com/d?to=%2F%5Bteam%5D%2F%7E%2Fai-gateway%2Fapi-keys&title=AI+Gateway+API+Keys",
@@ -804,6 +828,8 @@ ipcMain.handle("getKey", (_, id) => {
     return shell.openExternal("https://openrouter.ai/settings/keys");
   if (id === "api")
     return shell.openExternal("https://platform.openai.com/api-keys");
+  if (id === "claude")
+    return shell.openExternal("https://platform.claude.com/keys/api-keys");
 });
 ipcMain.handle("save", (_, prefs) => {
   const next = saveConfig(config, prefs, safeStorage);
@@ -844,7 +870,7 @@ ipcMain.on("audio", (_, bytes) => {
 ipcMain.handle("voice", async (_, automatic = false) => {
   const requested = epoch;
   if (
-    (["studio", "ollama", "vercel", "custom"].includes(provider()) ||
+    (["studio", "ollama", "vercel", "custom", "claude"].includes(provider()) ||
       (provider() === "chatgpt" && config.localVoice)) &&
     !whisperLanguage(config.language)
   )
@@ -1076,14 +1102,14 @@ else
         .createFromPath(path.join(__dirname, "../assets/tray.png"))
         .resize({ width: 18, height: 18 }),
     );
-    tray.setToolTip("Opensky");
+    tray.setToolTip("Skydune");
     tray.setContextMenu(
       Menu.buildFromTemplate([
-        { label: tr("Show Opensky"), click: show },
+        { label: tr("Show Skydune"), click: show },
         { label: tr("Stop"), click: () => stop() },
         { label: tr("Check for Updates…"), click: () => updates.check() },
         { type: "separator" },
-        { label: tr("Quit Opensky"), click: () => app.quit() },
+        { label: tr("Quit Skydune"), click: () => app.quit() },
       ]),
     );
     tray.on("click", show);

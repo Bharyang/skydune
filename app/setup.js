@@ -1,6 +1,7 @@
 const names = {
   chatgpt: "ChatGPT",
   api: "OpenAI",
+  claude: "Anthropic",
   gemini: "Google Gemini",
   routerlive: "OpenRouter",
   openrouter: "OpenRouter",
@@ -14,6 +15,8 @@ const descriptions = {
   chatgpt:
     "Uses your Codex sign-in and ChatGPT plan limits. Selected screen images and voice clips go to ChatGPT.",
   api: "OpenAI bills Realtime separately from ChatGPT. While listening, audio streams to OpenAI along with selected screen images.",
+  claude:
+    "Anthropic receives prompts and screenshots for model requests. Voice uses local Whisper, which keeps microphone audio on this computer.",
   gemini:
     "While listening, Google receives mic audio and your primary screen at up to 1 frame/sec, even during silence. Free-tier data may be used to improve Google products.",
   routerlive:
@@ -50,7 +53,7 @@ const modelId = () =>
 const chatWhisper = () => selected() === "chatgpt" && $("localVoice").checked;
 const usesWhisper = () =>
   chatWhisper() ||
-  ["studio", "ollama", "vercel", "custom"].includes(selected());
+  ["studio", "ollama", "vercel", "custom", "claude"].includes(selected());
 const languageEntry = () =>
   prefs.languages.find(({ id }) => id === $("language").value);
 const speechBlocked = () => usesWhisper() && languageEntry()?.whisper === false;
@@ -60,7 +63,8 @@ const canSpeak = () =>
     ? localSpeech && choices.some((m) => m.id === modelId())
     : choices.some((m) => m.id === modelId() && m.audio) ||
       selected() === "api" ||
-      (["ollama", "vercel", "custom"].includes(selected()) && localSpeech));
+      (["ollama", "vercel", "custom", "claude"].includes(selected()) &&
+        localSpeech));
 
 let languageNames;
 function loadLanguages() {
@@ -137,19 +141,23 @@ function buttons() {
   $("save").disabled =
     checking ||
     (!choices.length &&
-      ["chatgpt", "openrouter", "vercel", "studio", "minicpm"].includes(
-        selected(),
-      ));
+      [
+        "chatgpt",
+        "openrouter",
+        "vercel",
+        "claude",
+        "studio",
+        "minicpm",
+      ].includes(selected()));
   $("secondary").disabled = checking;
   $("setupBack").disabled = checking;
 }
 const settingsTitles = {
-  Settings: "Opensky settings",
   Connection: "Model connection",
   Permissions: "Device access",
   Options: "Preferences",
-  Welcome: "Opensky",
-  Guide: "Opensky settings",
+  Welcome: "Skydune",
+  Guide: "Skydune settings",
 };
 
 function showSettingsPage(name) {
@@ -157,11 +165,11 @@ function showSettingsPage(name) {
   if (name !== "Permissions") permissionStep = false;
   const welcome = name === "Welcome";
   const guide = name === "Guide";
-  const home = name === "Settings";
+  const connection = name === "Connection";
   const finishingConnection = name === "Permissions" && permissionStep;
   $("title").textContent = tr(settingsTitles[name]);
-  $("setupBack").hidden = home || welcome || guide;
-  $("settingsHome").hidden = !home;
+  $("setupBack").hidden = welcome || guide || (connection && !guided);
+  $("tabPermissions").hidden = $("tabOptions").hidden = !connection;
   $("welcomePage").hidden = !welcome;
   $("guidePage").hidden = !guide;
   $("settingsActions").hidden = name !== "Connection" && !finishingConnection;
@@ -179,37 +187,24 @@ function showSettingsPage(name) {
           : "optionsPage",
     ).hidden = name !== tab;
   }
-  if (home) updateSettingsSummary();
   $("settings").scrollTop = 0;
   warning();
   buttons();
   if (page === "Permissions") refreshPermissions();
 }
 
-function updateSettingsSummary() {
-  $("connectionSummary").textContent = prefs.onboarded
-    ? tr(names[prefs.provider]) +
-      " · " +
-      (prefs.models[prefs.provider] || tr("Automatic model"))
-    : tr("No model connected");
-  const ready = ["input", "screen", "mic"].filter((name) =>
-    isReady(name, prefs.permissions?.[name]),
-  ).length;
-  $("permissionsSummary").textContent = tr("{ready} of 3 ready", {
-    ready: new Intl.NumberFormat(uiLanguage).format(ready),
-  });
-}
-
 async function openConnection(detect = first) {
   showSettingsPage("Connection");
-  $("provider").focus();
   if (!providerLoaded) {
     providerLoaded = true;
     await loadProvider(false, detect);
   }
+  if (page === "Connection") {
+    const card = document.querySelector('[data-provider][aria-pressed="true"]');
+    (card || $("provider")).focus();
+  }
 }
 
-$("tabConnection").onclick = () => openConnection();
 $("tabPermissions").onclick = () => {
   showSettingsPage("Permissions");
   $("checkAll").focus();
@@ -234,7 +229,7 @@ let customRoot = "";
 function updateCustomRoot() {
   const cred = prefs.credentials.custom;
   let root = "";
-  let hint = tr("Use HTTPS or a local server. Opensky adds /chat/completions.");
+  let hint = tr("Use HTTPS or a local server. Skydune adds /chat/completions.");
   try {
     root = normalizeBaseUrl($("baseUrl").value);
   } catch (error) {
@@ -271,6 +266,12 @@ $("baseUrl").oninput = () => {
 function refreshVoice() {
   updateLanguage();
   $("modelSummary").textContent = modelId() || tr("Choose a model");
+  if (selected() === "openrouter")
+    $("notice").textContent = tr(
+      modelId() === freeRouter
+        ? "The Free Models Router has usage limits. OpenRouter sends your prompts and screenshots to the selected model provider."
+        : descriptions.openrouter,
+    );
   const live = prefs.liveModels[selected()] || selected() === "minicpm";
   $("capability").textContent = live
     ? tr("Live audio + video")
@@ -289,7 +290,7 @@ function refreshVoice() {
       )
     : selected() === "minicpm"
       ? tr(
-          "Starts streaming mic audio and screen images to the local MiniCPM server when Opensky opens.",
+          "Starts streaming mic audio and screen images to the local MiniCPM server when Skydune opens.",
         )
       : usesWhisper()
         ? tr(
@@ -297,7 +298,7 @@ function refreshVoice() {
           )
         : live
           ? tr(
-              "Opening Opensky will stream your mic and primary screen to {provider} until you stop. API charges may apply.",
+              "Opening Skydune will stream your mic and primary screen to {provider} until you stop. API charges may apply.",
               {
                 provider:
                   selected() === "gemini"
@@ -307,10 +308,10 @@ function refreshVoice() {
             )
           : selected() === "api"
             ? tr(
-                "Starts streaming microphone audio to OpenAI when Opensky opens.",
+                "Starts streaming microphone audio to OpenAI when Skydune opens.",
               )
             : tr(
-                "Starts the microphone when Opensky opens. Spoken commands and screen images go to {provider}.",
+                "Starts the microphone when Skydune opens. Spoken commands and screen images go to {provider}.",
                 { provider: names[selected()] },
               );
   buttons();
@@ -381,6 +382,65 @@ $("localVoice").onchange = () => {
   $("autoListen").checked = false;
   return checkChatSpeech();
 };
+const freeRouter = "openrouter/free";
+const providerCards = [...document.querySelectorAll("[data-provider]")];
+const keyHelp = {
+  gemini: {
+    action: "Google AI Studio ↗",
+    detail:
+      "Sign in with Google and create a key. Gemini 4 Live has a free tier with usage limits.",
+    pricing: true,
+  },
+  openrouter: {
+    action: "OpenRouter keys ↗",
+    detail:
+      "Create a free OpenRouter account and API key. Choose openrouter/free for free model usage.",
+    pricing: true,
+  },
+  routerlive: {
+    action: "OpenRouter keys ↗",
+    detail: "Create a key in OpenRouter. Gemini Live requests may cost money.",
+    pricing: true,
+  },
+  claude: {
+    action: "Claude Console ↗",
+    detail:
+      "Create an Anthropic developer API key in Claude Console. Anthropic API usage is billed separately.",
+    pricing: true,
+  },
+};
+
+function updateProviderPicker(id, cred) {
+  for (const card of providerCards) {
+    card.setAttribute("aria-pressed", String(card.dataset.provider === id));
+  }
+  const hasCard = providerCards.some((card) => card.dataset.provider === id);
+  $("providerSummary").textContent = hasCard ? "" : tr(names[id]);
+  if (!hasCard) $("allProviders").open = true;
+  const help = keyHelp[id];
+  $("keySetup").hidden = !cred || !!cred.env || id === "custom";
+  $("getKey").textContent = tr(help?.action || "Open provider ↗");
+  $("keySetupDetail").textContent = help
+    ? tr(help.detail)
+    : tr(
+        "Sign in with your provider and create an API key. Usage charges may apply.",
+      );
+  $("providerPricing").hidden = !help?.pricing;
+  $("providerPricing").textContent =
+    id === "openrouter"
+      ? tr("Browse free models ↗")
+      : tr("Pricing and limits ↗");
+}
+
+for (const card of providerCards) {
+  card.onclick = () => {
+    if (selected() === card.dataset.provider) return;
+    $("allProviders").open = false;
+    $("provider").value = card.dataset.provider;
+    return loadProvider();
+  };
+}
+
 async function loadProvider(login = false, detect = false, refresh = false) {
   const ticket = ++generation;
   $("chooseSetup").disabled = login;
@@ -396,7 +456,7 @@ async function loadProvider(login = false, detect = false, refresh = false) {
       prefs.provider === id &&
       prefs.autoListen &&
       (id !== "chatgpt" || chatWhisper() === !!prefs.localVoice);
-  $("getKey").hidden = !cred || !!cred.env || id === "custom";
+  updateProviderPicker(id, cred);
   if (!refresh) {
     remove = false;
     $("key").value = "";
@@ -412,6 +472,13 @@ async function loadProvider(login = false, detect = false, refresh = false) {
   $("plan").hidden = id !== "chatgpt";
   $("chatVoice").hidden = id !== "chatgpt";
   $("localPanel").hidden = !localProviders.includes(id) && !usesWhisper();
+  const localSlot = $(
+    localProviders.includes(id)
+      ? "primaryLocalOptions"
+      : "advancedLocalOptions",
+  );
+  if ($("localPanel").parentElement !== localSlot)
+    localSlot.append($("localPanel"));
   localSpeech = false;
   $("notice").textContent = tr(descriptions[id]);
   $("fallback").hidden = true;
@@ -430,13 +497,15 @@ async function loadProvider(login = false, detect = false, refresh = false) {
       ? tr("Using {variable}", { variable: cred.env })
       : cred.saved
         ? tr("Saved in your key store")
-        : id === "vercel"
-          ? tr("Paste your AI Gateway key")
-          : id === "gemini"
-            ? tr("Paste your Google AI Studio key")
-            : id === "openrouter" || id === "routerlive"
-              ? "sk-or-…"
-              : "sk-…";
+        : id === "claude"
+          ? "sk-ant-…"
+          : id === "vercel"
+            ? tr("Paste your AI Gateway key")
+            : id === "gemini"
+              ? tr("Paste your Google AI Studio key")
+              : id === "openrouter" || id === "routerlive"
+                ? "sk-or-…"
+                : "sk-…";
     $("remove").hidden = !cred.saved || !!cred.env;
   }
   if (prefs.liveModels[id]) {
@@ -454,7 +523,7 @@ async function loadProvider(login = false, detect = false, refresh = false) {
     );
     return;
   }
-  if (id === "vercel" || id === "custom") {
+  if (id === "vercel" || id === "custom" || id === "claude") {
     $("localState").textContent = tr("Checking local Whisper…");
     if (id === "vercel" || !refresh) populate([]);
     if (id === "vercel")
@@ -469,6 +538,13 @@ async function loadProvider(login = false, detect = false, refresh = false) {
       : tr("Text only · Start Whisper to use voice");
     if (id === "custom") {
       refreshVoice();
+      return;
+    }
+    if (id === "claude") {
+      populate(
+        result.models.length ? result.models : [{ id: prefs.models.claude }],
+        true,
+      );
       return;
     }
     if (!result.models.length) {
@@ -531,6 +607,7 @@ async function loadProvider(login = false, detect = false, refresh = false) {
     $("chooseSetup").disabled = false;
     if (!list.length && detect) {
       $("provider").value = prefs.fallbackProvider;
+      $("allProviders").open = false;
       const loading = loadProvider();
       $("fallback").hidden = false;
       $("fallback").textContent = tr(
@@ -554,7 +631,14 @@ async function loadProvider(login = false, detect = false, refresh = false) {
       tr("Could not load the OpenRouter catalog. Showing the default model."),
     );
   }
-  populate(list);
+  if (id === "openrouter" && !list.some((model) => model.id === freeRouter)) {
+    list = [{ id: freeRouter, audio: false }, ...list];
+  }
+  populate(
+    list,
+    false,
+    id === "openrouter" && !prefs.onboarded ? freeRouter : undefined,
+  );
 }
 $("rescan").onclick = () =>
   chatWhisper() ? checkChatSpeech() : loadProvider(false, false, true);
@@ -563,6 +647,8 @@ $("localGuide").onclick = () =>
 $("login").onclick = () => loadProvider(true);
 $("getKey").onclick = () =>
   sky.invoke("getKey", selected()).catch((e) => warning(message(e)));
+$("providerPricing").onclick = () =>
+  sky.invoke("getKey", selected(), "pricing").catch((e) => warning(message(e)));
 $("provider").onchange = () => loadProvider();
 $("remove").onclick = () => {
   remove = true;
@@ -577,7 +663,6 @@ function isReady(name, state) {
 async function refreshPermissions() {
   const p = await sky.invoke("permissions");
   prefs.permissions = p;
-  if (page === "Settings") updateSettingsSummary();
   $("inputName").textContent =
     prefs.platform === "darwin" ? tr("Accessibility") : tr("Desktop control");
   $("inputDetail").textContent = tr(p.detail);
@@ -640,7 +725,7 @@ async function checkPermission(name) {
         error: message(e),
       }) +
         (prefs.platform === "darwin"
-          ? tr(" After granting access, quit and reopen Opensky.")
+          ? tr(" After granting access, quit and reopen Skydune.")
           : ""),
     );
   }
@@ -651,8 +736,7 @@ async function checkAccess(names) {
   buttons();
   warning();
   $("checkAll").disabled = true;
-  for (const tab of ["Connection", "Permissions", "Options"])
-    $("tab" + tab).disabled = true;
+  for (const tab of ["Permissions", "Options"]) $("tab" + tab).disabled = true;
   const errors = [];
   try {
     await refreshPermissions();
@@ -678,7 +762,7 @@ async function checkAccess(names) {
   } finally {
     checking = false;
     $("checkAll").disabled = false;
-    for (const tab of ["Connection", "Permissions", "Options"])
+    for (const tab of ["Permissions", "Options"])
       $("tab" + tab).disabled = false;
     buttons();
     await refreshPermissions();
@@ -716,7 +800,7 @@ async function openSettings(saved, connection = false, welcome = false) {
   $("settings").hidden = false;
   $("shortcut").textContent = prefs.shortcut;
   $("pointerMode").value = prefs.pointerMode;
-  $("appVersion").textContent = "Opensky " + prefs.version;
+  $("appVersion").textContent = "Skydune " + prefs.version;
   $("updateRow").hidden = !prefs.packaged;
   $("automaticUpdates").checked = prefs.automaticUpdates;
   $("provider").value = prefs.provider;
@@ -730,21 +814,20 @@ async function openSettings(saved, connection = false, welcome = false) {
   $("autoListen").checked = prefs.autoListen;
   $("connectionOptions").open = false;
   $("advancedPreferences").open = false;
-  if (connection) return openConnection(true);
-  showSettingsPage(welcome ? "Welcome" : "Settings");
+  $("allProviders").open = false;
   if (welcome) {
+    showSettingsPage("Welcome");
     $("tryLocal").focus();
     return;
   }
-  $("tabConnection").focus();
+  return openConnection(first || connection);
 }
 $("back").onclick = closeSettings;
 $("gear").onclick = () => openSettings();
 $("setupBack").onclick = () => {
-  if (permissionStep) return openConnection();
-  const from = page;
-  showSettingsPage(guided ? "Welcome" : "Settings");
-  $(guided ? "connectModel" : "tab" + from).focus();
+  if (page !== "Connection") return openConnection();
+  showSettingsPage("Welcome");
+  $("connectModel").focus();
 };
 $("connectModel").onclick = () => openConnection();
 $("tryLocal").onclick = () => {

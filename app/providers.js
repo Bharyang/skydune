@@ -3,6 +3,7 @@ const { localModel, studioId } = require("./local-services");
 const { normalizeBaseUrl } = require("./gateway-url");
 const names = {
   api: "OpenAI",
+  claude: "Anthropic",
   vercel: "Vercel AI Gateway",
   custom: "OpenAI-compatible API",
   openrouter: "OpenRouter",
@@ -11,6 +12,7 @@ const names = {
 };
 const slots = {
   api: "secret",
+  claude: "claudeSecret",
   vercel: "gatewaySecret",
   custom: "customSecret",
   openrouter: "routerSecret",
@@ -19,6 +21,7 @@ const slots = {
 };
 const variables = {
   api: "OPENAI_API_KEY",
+  claude: "ANTHROPIC_API_KEY",
   vercel: "AI_GATEWAY_API_KEY",
   custom: "OPENSKY_CUSTOM_API_KEY",
   openrouter: "OPENROUTER_API_KEY",
@@ -29,8 +32,14 @@ const liveModels = {
   gemini: ["gemini-4-live", "gemini-3.8-live"],
   routerlive: ["google/gemini-3.8-live"],
 };
+const claudeModels = [
+  "claude-sonnet-5-5",
+  "claude-haiku-5-5",
+  "claude-opus-5-5",
+];
 const defaults = {
   api: "gpt-realtime-2.1",
+  claude: claudeModels[0],
   vercel: "google/gemini-4-neon-fast",
   custom: "",
   openrouter: "google/gemini-4-neon",
@@ -44,7 +53,7 @@ const defaults = {
 
 // Keep an explicit choice, including a subscription or local model, across launches.
 function availableKey(config, env = process.env) {
-  return ["gemini", "api", "openrouter", "vercel"].find(
+  return ["gemini", "api", "claude", "openrouter", "vercel"].find(
     (id) => env[variables[id]] || config[slots[id]],
   );
 }
@@ -151,6 +160,10 @@ function saveConfig(config, prefs, storage, env = process.env) {
     if (key) {
       if (activeVariable(id, next, env))
         throw Error("The environment key is active.");
+      if (id !== "claude" && id !== "custom" && key.startsWith("sk-ant-"))
+        throw Error("Choose Claude API for this key.");
+      if (id === "claude" && !key.startsWith("sk-ant-"))
+        throw Error("Use an Anthropic API key beginning with sk-ant-.");
       if (id !== "vercel" && id !== "custom" && /^vck[_-]/.test(key))
         throw Error("Choose Vercel AI Gateway for this key.");
       if (id === "vercel" && /^(sk-|AIza|AQ\.|vcp_)/.test(key))
@@ -216,6 +229,7 @@ function routerModels(data) {
     );
 }
 module.exports = {
+  claudeModels,
   availableKey,
   modelSettings,
   credentials,

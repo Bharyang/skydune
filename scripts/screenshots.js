@@ -1,4 +1,4 @@
-// Render only the isolated Opensky windows. Never capture the user's desktop.
+// Render only the isolated Skydune windows. Never capture the user's desktop.
 const { app, BrowserWindow, nativeTheme } = require("electron");
 const fs = require("node:fs");
 const os = require("node:os");
@@ -76,8 +76,7 @@ app
       fs.writeFileSync(path.join(output, name + ".png"), png.toPNG());
       console.log(name, png.getSize());
     }
-    await shot("settings", "openSettings()");
-    await shot("connect", '$("tabConnection").onclick()');
+    await shot("connect", "openSettings()");
     await shot("choose", '$("chooseSetup").click()');
     await shot("suggestion", 'suggest("chat")');
     await run('$("guideBack").click();$("guideBack").click()');
@@ -91,12 +90,12 @@ app
     await shot("permissions", '$("tabPermissions").click()');
     await shot(
       "gemini",
-      '$("tabConnection").click();$("provider").value="gemini";loadProvider()',
+      'openConnection().then(() => {$("provider").value="gemini";return loadProvider()})',
     );
     nativeTheme.themeSource = "light";
     await shot(
       "openrouter-neon",
-      '$("tabConnection").click();$("provider").value="openrouter";loadProvider()',
+      '$("provider").value="openrouter";loadProvider()',
     );
     await shot("vercel", '$("provider").value="vercel";loadProvider()');
     await shot(

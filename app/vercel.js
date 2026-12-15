@@ -1,5 +1,4 @@
-const ChatCompletions = require("./chat-completions");
-const { ready, transcribe } = require("./local-services");
+const { WhisperGateway } = require("./chat-completions");
 const { normalizeBaseUrl } = require("./gateway-url");
 
 const base = "https://ai-gateway.vercel.sh/v1";
@@ -24,19 +23,6 @@ async function gatewayModels(request = fetch) {
     .sort((a, b) => a.id.localeCompare(b.id));
 }
 
-class WhisperGateway extends ChatCompletions {
-  static rate = 16000;
-
-  constructor(...args) {
-    super(...args);
-    this.speech.useLocalTranscription((audio, signal) =>
-      transcribe(audio, this.request, signal, this.language),
-    );
-  }
-  voiceReady() {
-    return ready("whisper", this.request);
-  }
-}
 class Vercel extends WhisperGateway {
   static stream = true;
   static label = "Vercel AI Gateway";
