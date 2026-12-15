@@ -14,7 +14,7 @@
       <form id="command">
         <img
           src="../assets/icon.svg"
-          width="26"
+          width="28"
           alt="Opensky"
           title="Drag to move Opensky"
         />
@@ -72,6 +72,19 @@
           </div>
           <button type="button" id="back" aria-label="Close settings">×</button>
         </header>
+        <section id="welcomePage" aria-labelledby="welcomeTitle" hidden>
+          <div class="welcome-copy">
+            <h1 id="welcomeTitle">Control your desktop</h1>
+            <p>Use voice or text to work across your apps.</p>
+          </div>
+          <div class="welcome-actions">
+            <button type="button" class="primary" id="connectModel">
+              Connect a model
+            </button>
+            <button type="button" id="tryLocal">Try a local command</button>
+          </div>
+          <p class="welcome-hint">Local commands work without an account.</p>
+        </section>
         <nav id="settingsTabs">
           <button type="button" id="tabConnection">Connection</button
           ><button type="button" id="tabPermissions">Permissions</button
@@ -198,22 +211,25 @@
             autocomplete="off"
             spellcheck="false"
           />
-          <div class="languagePicker">
-            <label for="language">Language</label>
-            <select id="language" aria-describedby="languageHint"></select>
-          </div>
-          <p id="languageHint" aria-live="polite"></p>
-          <p id="languageExamples" hidden></p>
-          <div id="speedOptions" hidden>
-            <label for="speed">Processing speed</label>
-            <select id="speed"></select>
-            <p>
-              Faster tiers use more of your ChatGPT allowance. They also shorten
-              the pause for direct voice input to ChatGPT.
-            </p>
-          </div>
           <p id="notice"></p>
           <p id="fallback" hidden></p>
+          <details id="connectionOptions">
+            <summary>Language and speed</summary>
+            <div class="languagePicker">
+              <label for="language">Language</label>
+              <select id="language" aria-describedby="languageHint"></select>
+            </div>
+            <p id="languageHint" aria-live="polite"></p>
+            <p id="languageExamples" hidden></p>
+            <div id="speedOptions" hidden>
+              <label for="speed">Processing speed</label>
+              <select id="speed"></select>
+              <p>
+                Faster tiers use more of your ChatGPT allowance. They also
+                shorten the pause for direct voice input to ChatGPT.
+              </p>
+            </div>
+          </details>
         </section>
         <section id="permissionPage" hidden>
           <p id="intro">

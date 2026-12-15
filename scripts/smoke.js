@@ -14,12 +14,14 @@ const {
   nativeImage,
 } = require("electron");
 const { setTimeout: wait } = require("node:timers/promises");
+const { once } = require("node:events");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const dir = fs.mkdtempSync(
   require("node:path").join(require("node:os").tmpdir(), "opensky-test-"),
 );
 app.setPath("userData", dir);
+app.disableHardwareAcceleration();
 app.getPreferredSystemLanguages = () => ["en-US"];
 delete process.env.OPENAI_API_KEY;
 delete process.env.AI_GATEWAY_API_KEY;
@@ -98,7 +100,20 @@ app
       Math.round(performance.now() - start),
       bar.getBounds(),
     );
-    await check('!$("settings").hidden && $("provider").value==="gemini"');
+    await check('page==="Welcome" && !$("welcomePage").hidden');
+    assert(await run('$("connectionPage").hidden && $("settingsTabs").hidden'));
+    await run('$("tryLocal").click()');
+    await check('!$("command").hidden && $("prompt").value==="label Hello"');
+    assert(await run("!voice && !stream"));
+    const reloaded = once(bar.webContents, "did-finish-load");
+    bar.webContents.reload();
+    await reloaded;
+    await check(
+      'typeof $ === "function" && page==="Welcome" && !$("welcomePage").hidden',
+    );
+    await run('$("connectModel").click()');
+    await check('page==="Connection" && $("provider").value==="gemini"');
+    assert.equal(await run('$("connectionOptions").open'), false);
     await check(
       '$("language").value==="auto" && $("language").options.length>150',
     );

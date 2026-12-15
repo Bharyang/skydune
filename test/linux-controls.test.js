@@ -84,7 +84,7 @@ const desktop = String.raw`
 import os, sys
 from types import SimpleNamespace as NS
 scene = os.environ['SCENE']
-pid = os.getppid() + 1
+pid = 314159
 window = NS(id=17, get_wm_class=lambda: ('demo', 'Demo'))
 window.get_property = lambda *args: NS(value=[pid])
 backdrop = NS(get_property=lambda *args: NS(value=[17]))
@@ -179,6 +179,8 @@ test(
             env: {
               PATH: process.env.PATH,
               SystemRoot: process.env.SystemRoot,
+              APPDATA: process.env.APPDATA,
+              LOCALAPPDATA: process.env.LOCALAPPDATA,
               SCENE: scene,
             },
           },

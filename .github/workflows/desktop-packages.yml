@@ -1,0 +1,99 @@
+name: Build Windows and macOS packages
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  desktop:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows x64
+            runner: windows-latest
+            artifact: windows-x64
+            platform: win
+            arch: x64
+          - name: macOS Apple Silicon
+            runner: macos-15
+            artifact: macos-arm64
+            platform: mac
+            arch: arm64
+          - name: macOS Intel
+            runner: macos-15-intel
+            artifact: macos-x64
+            platform: mac
+            arch: x64
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: "false"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - run: npm run smoke
+      - name: Build Windows installer and portable ZIP
+        if: matrix.platform == 'win'
+        run: npm run dist -- --win --x64 --publish never
+      - name: Check Windows installer and portable ZIP
+        if: matrix.platform == 'win'
+        shell: pwsh
+        run: |
+          $version = node -p 'require("./package.json").version'
+          $prefix = "Opensky-$version-win-x64"
+          $setup = (Resolve-Path "dist/$prefix-Setup.exe").Path
+          $zip = (Resolve-Path "dist/$prefix.zip").Path
+          $portable = Join-Path $env:RUNNER_TEMP 'opensky-portable'
+          $installed = Join-Path $env:RUNNER_TEMP 'opensky-installed'
+          Expand-Archive -LiteralPath $zip -DestinationPath $portable
+          $proc = Start-Process -FilePath $setup -ArgumentList "/S", "/D=$installed" -Wait -PassThru -WindowStyle Hidden
+          if ($proc.ExitCode -ne 0) { throw "Installer exited with $($proc.ExitCode)" }
+          foreach ($name in @("Opensky.exe", "resources/app.asar", "resources/LICENSE")) {
+            $a = (Get-FileHash -LiteralPath (Join-Path $portable $name)).Hash
+            $b = (Get-FileHash -LiteralPath (Join-Path $installed $name)).Hash
+            if ($a -ne $b) { throw "Installed file differs from ZIP at $name" }
+          }
+          $uninstaller = Join-Path $installed "Uninstall Opensky.exe"
+          $proc = Start-Process -FilePath $uninstaller -ArgumentList "/S" -Wait -PassThru -WindowStyle Hidden
+          if ($proc.ExitCode -ne 0 -or (Test-Path (Join-Path $installed "Opensky.exe"))) {
+            throw "Uninstall did not complete"
+          }
+      - name: Build macOS disk image and ZIP
+        if: matrix.platform == 'mac'
+        run: npm run dist -- --mac --${{ matrix.arch }} --publish never -c.mac.identity=-
+      - name: Check macOS disk image and ZIP
+        if: matrix.platform == 'mac'
+        env:
+          TARGET_ARCH: ${{ matrix.arch }}
+        run: |
+          set -euo pipefail
+          version="$(node -p 'require("./package.json").version')"
+          prefix="Opensky-$version-mac-$TARGET_ARCH"
+          hdiutil verify "dist/$prefix.dmg"
+          ditto -x -k "dist/$prefix.zip" "$RUNNER_TEMP/opensky-portable"
+          bundle="$RUNNER_TEMP/opensky-portable/Opensky.app"
+          test -f "$bundle/Contents/Resources/LICENSE"
+          test -f "$bundle/Contents/Resources/app.asar"
+          test "$(lipo -archs "$bundle/Contents/MacOS/Opensky")" = "$TARGET_ARCH"
+          codesign --verify --deep --strict "$bundle"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: ${{ matrix.artifact }}
+          retention-days: 7
+          compression-level: 0
+          if-no-files-found: error
+          path: |
+            dist/Opensky-*-Setup.exe
+            dist/Opensky-*.dmg
+            dist/Opensky-*.zip

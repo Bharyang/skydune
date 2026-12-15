@@ -1,9 +1,9 @@
 {
   "name": "opensky",
   "productName": "Opensky",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "private": true,
-  "description": "Control your desktop by voice or text",
+  "description": "Open-source desktop assistant and Skydive alternative for voice and text control",
   "author": "Saad Kamal and Opensky contributors",
   "main": "app/main.js",
   "scripts": {
@@ -28,7 +28,7 @@
     "costs": "node scripts/costs.js"
   },
   "build": {
-    "appId": "app.opensky.desktop",
+    "appId": "io.github.bharyang.opensky",
     "files": [
       "app/**",
       "assets/**",
@@ -37,10 +37,7 @@
     "npmRebuild": false,
     "publish": {
       "provider": "generic",
-      "url": "https://github.com/saadkamal/opensky/releases/latest/download/",
-      "publisherName": [
-        "Monstar Lab Pte Ltd"
-      ]
+      "url": "https://github.com/Bharyang/opensky/releases/latest/download/"
     },
     "mac": {
       "target": [
@@ -131,11 +128,11 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/saadkamal/opensky.git"
+    "url": "git+https://github.com/Bharyang/opensky.git"
   },
-  "homepage": "https://github.com/saadkamal/opensky",
+  "homepage": "https://github.com/Bharyang/opensky",
   "bugs": {
-    "url": "https://github.com/saadkamal/opensky/issues"
+    "url": "https://github.com/Bharyang/opensky/issues"
   },
   "engines": {
     "node": ">=22.13.0"

@@ -143,8 +143,10 @@ function buttons() {
 }
 function tabs(name) {
   page = name;
+  $("welcomePage").hidden = name !== "Welcome";
   $("guidePage").hidden = name !== "Guide";
-  $("settingsTabs").hidden = $("settingsActions").hidden = name === "Guide";
+  $("settingsTabs").hidden = $("settingsActions").hidden =
+    name === "Guide" || name === "Welcome";
   for (const tab of ["Connection", "Permissions", "Options"]) {
     $(
       tab === "Connection"
@@ -643,7 +645,7 @@ function closeSettings() {
   resizeBar();
   input.focus();
 }
-async function openSettings(saved, reconnect = false) {
+async function openSettings(saved, reconnect = false, welcome = false) {
   sky.send("stop");
   prefs = saved || (await sky.invoke("settings"));
   tested.clear();
@@ -667,14 +669,33 @@ async function openSettings(saved, reconnect = false) {
   $("preferences").value = prefs.preferences;
   $("slow").checked = prefs.slow;
   $("autoListen").checked = prefs.autoListen;
-  tabs("Connection");
+  $("connectionOptions").open = false;
+  tabs(welcome ? "Welcome" : "Connection");
   resizeBar();
+  if (welcome) {
+    $("connectModel").focus();
+    return;
+  }
   await loadProvider(false, first || reconnect);
 }
 $("back").onclick = closeSettings;
 $("gear").onclick = () => openSettings();
+$("connectModel").onclick = async () => {
+  tabs("Connection");
+  $("provider").focus();
+  await loadProvider(false, true);
+};
+$("tryLocal").onclick = () => {
+  closeSettings();
+  if (!input.value.trim()) {
+    input.value = "label Hello";
+    input.select();
+    refresh();
+  }
+};
 async function save(listen) {
-  if (page === "Guide" || checking || $("save").disabled) return;
+  if (page === "Welcome" || page === "Guide" || checking || $("save").disabled)
+    return;
   const id = selected();
   const cred = prefs.credentials[id];
   if (
@@ -761,7 +782,7 @@ sky
     setUiLanguage(saved.locale);
     applyLanguage(saved);
     if (!saved.onboarded) {
-      await openSettings(saved);
+      await openSettings(saved, false, true);
       return;
     }
     displayModel(saved.provider, saved.models[saved.provider]);

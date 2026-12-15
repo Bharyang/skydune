@@ -257,7 +257,7 @@ ipcMain.handle("permissions", async (_, action) => {
     shell.openExternal("ms-settings:privacy-microphone");
   if (action === "help" && linux)
     shell.openExternal(
-      "https://github.com/saadkamal/opensky/blob/main/docs/linux.md",
+      "https://github.com/Bharyang/opensky/blob/main/docs/linux.md",
     );
   return permissionState();
 });
@@ -770,7 +770,7 @@ ipcMain.handle("localModels", (_, id) => discover(id));
 ipcMain.handle("localSetup", () => localSetup());
 ipcMain.handle("localGuide", () =>
   shell.openExternal(
-    "https://github.com/saadkamal/opensky/blob/main/docs/local.md",
+    "https://github.com/Bharyang/opensky/blob/main/docs/local.md",
   ),
 );
 ipcMain.handle("getKey", (_, id) => {

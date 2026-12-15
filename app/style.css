@@ -6,8 +6,9 @@
   --ink: light-dark(#162339, #f1f5ff);
   --muted: light-dark(#647186, #acb8cd);
   --line: light-dark(#182c4919, #ffffff21);
-  --surface: light-dark(#fafcfffa, #171c27fa);
+  --surface: light-dark(#fafbff, #171c29);
   --blue: light-dark(#155ee9, #89b6ff);
+  --field: light-dark(#fff, #101521);
 }
 body {
   margin: 0;
@@ -111,6 +112,12 @@ summary:hover {
   background: var(--line);
   color: var(--ink);
 }
+button:focus-visible,
+summary:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
 #command button {
   border-radius: 50%;
   flex: none;
@@ -131,7 +138,7 @@ svg {
 }
 #command #go,
 .primary {
-  background: linear-gradient(145deg, #308cff, #2052e5);
+  background: linear-gradient(145deg, #2670ed, #3442d1);
   color: white;
   box-shadow:
     inset 0 1px 2px #ffffff36,
@@ -339,6 +346,60 @@ header small {
   letter-spacing: 0;
   color: var(--muted);
 }
+#settings:has(#welcomePage:not([hidden])) header small {
+  display: none;
+}
+#welcomePage {
+  margin-top: 17px;
+}
+.welcome-copy {
+  padding: 23px 20px;
+  border: 1px solid #5d83d66e;
+  border-radius: 16px;
+  background:
+    radial-gradient(ellipse at top right, #345dc6, transparent 68%),
+    linear-gradient(125deg, #121d3f, #1d3470);
+  color: #fff;
+}
+.welcome-copy h1 {
+  font-size: clamp(23px, 6vw, 30px);
+  line-height: 1.15;
+  letter-spacing: -0.045em;
+  margin: 0 0 7px;
+}
+.welcome-copy p {
+  margin: 0;
+  color: #dce9ff;
+  font-size: 13px;
+}
+.welcome-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+.welcome-actions button {
+  flex: 1 1 150px;
+  border: 1px solid var(--line);
+  padding: 10px 12px;
+}
+#tryLocal {
+  color: var(--ink);
+}
+.welcome-hint {
+  margin-top: 9px;
+  text-align: center;
+}
+#connectionOptions {
+  margin-top: 13px;
+  padding: 0 10px 6px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+#connectionOptions summary {
+  color: var(--ink);
+  font-weight: 550;
+}
 #back {
   font-size: 20px;
   line-height: 1;
@@ -366,7 +427,7 @@ nav [aria-pressed="true"] {
 #pointerMode,
 #speed {
   font: inherit;
-  background: var(--surface);
+  background: var(--field);
   color: inherit;
   width: 100%;
   border: 1px solid var(--line);
