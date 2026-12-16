@@ -282,8 +282,6 @@ const korean = {
     "실시간 서버 준비됨 · 이 컴퓨터에서 실행",
   "No model connected": "연결된 모델 없음",
   "Checking available models…": "사용 가능한 모델 확인 중…",
-  "No usable ChatGPT session detected. Enter a key above or select ChatGPT to sign in.":
-    "사용 가능한 ChatGPT 세션을 찾지 못했습니다. 위에 키를 입력하거나 ChatGPT를 선택하여 로그인하세요.",
   "Connected to ChatGPT": "ChatGPT 연결됨",
   "Sign in to load your models.": "모델을 불러오려면 로그인하세요.",
   "No available models": "사용 가능한 모델 없음",
@@ -605,8 +603,6 @@ const simplifiedChinese = {
   "Live server ready · On this computer": "实时服务已就绪 · 在本机上运行",
   "No model connected": "未连接模型",
   "Checking available models…": "正在检查可用模型…",
-  "No usable ChatGPT session detected. Enter a key above or select ChatGPT to sign in.":
-    "未找到可用的 ChatGPT 会话。请在上方输入密钥或选择 ChatGPT 登录。",
   "Connected to ChatGPT": "已连接到 ChatGPT",
   "Sign in to load your models.": "登录后即可加载模型。",
   "No available models": "没有可用模型",
@@ -1023,8 +1019,6 @@ const traditionalChinese = {
   "Live server ready · On this computer": "即時伺服器已就緒 · 在本機執行",
   "No model connected": "未連線至模型",
   "Checking available models…": "正在檢查可用模型…",
-  "No usable ChatGPT session detected. Enter a key above or select ChatGPT to sign in.":
-    "找不到可用的 ChatGPT 工作階段。請在上方輸入金鑰或選擇 ChatGPT 登入。",
   "Connected to ChatGPT": "已連線至 ChatGPT",
   "Sign in to load your models.": "登入後即可載入模型。",
   "No available models": "沒有可用模型",

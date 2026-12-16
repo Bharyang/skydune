@@ -12,6 +12,7 @@ const {
   clipboard,
   ipcMain,
   nativeImage,
+  safeStorage,
   shell,
 } = require("electron");
 const { setTimeout: wait } = require("node:timers/promises");
@@ -32,8 +33,10 @@ delete process.env.OPENROUTER_API_KEY;
 delete process.env.GEMINI_API_KEY;
 delete process.env.ANTHROPIC_API_KEY;
 delete process.env.HYPRLAND_INSTANCE_SIGNATURE;
+let chatAccountChecks = 0;
 require("../app/codex").Server = class {
   async account() {
+    chatAccountChecks++;
     return false;
   }
   close() {}
@@ -166,6 +169,15 @@ app
     assert.equal(
       externalLinks.at(-1),
       "https://platform.claude.com/docs/en/about-claude/pricing",
+    );
+    assert.equal(chatAccountChecks, 0);
+    await run(
+      '$("key").value="sk-ant-synthetic-preview-key"; $("settings").requestSubmit()',
+    );
+    await check('page==="Permissions" && selected()==="claude"');
+    await run('$("setupBack").click()');
+    await check(
+      'page==="Connection" && selected()==="claude" && $("key").value==="sk-ant-synthetic-preview-key" && $("setupError").hidden',
     );
     await run('document.querySelector("[data-provider=gemini]").onclick()');
     await run('$("key").value="draft"; $("setupBack").click()');
@@ -548,7 +560,7 @@ app
     console.log("Language selection and RTL labels passed");
     console.log("Settings, overlay and offline error passed");
     // Use real settings IPC in this isolated profile. No custom server is contacted.
-    await run("openSettings(null, true)");
+    await run("openSettings()");
     await run('$("provider").value="custom";loadProvider()');
     await run(
       '$("model").value="@org/vision+local";$("autoListen").checked=true;save(false)',
@@ -556,7 +568,7 @@ app
     await check(
       '$("settings").hidden && $("activeModel").textContent.includes("@org/vision+local")',
     );
-    await run("openSettings(null, true)");
+    await run("openSettings()");
     await check('$("autoListen").checked && $("key").disabled');
     await run('$("baseUrl").value+="/";$("baseUrl").oninput()');
     assert(await run('$("autoListen").checked && $("key").disabled'));
@@ -575,7 +587,7 @@ app
     await run('$("rescan").click()');
     await check('canSpeak() && modelId()==="@org/vision+local"');
     await run("save(false)");
-    await run("openSettings(null, true)");
+    await run("openSettings()");
     assert(
       await run(
         '!$("autoListen").checked && !$("autoListen").disabled && !$("key").disabled',
@@ -762,6 +774,22 @@ app
       "OpenAI 호환 API",
     );
     console.log("Korean settings and microphone recovery passed");
+    // Use synthetic storage so this also runs on a headless Linux desktop.
+    safeStorage.isEncryptionAvailable = () => true;
+    safeStorage.getSelectedStorageBackend = () => "test-key-store";
+    safeStorage.encryptString = () => Buffer.from("stored-test-key");
+    await run("openSettings()");
+    await run('document.querySelector("[data-provider=claude]").onclick()');
+    await check('selected()==="claude" && modelId()==="claude-sonnet-5-5"');
+    await run(
+      '$("key").value="sk-ant-synthetic-preview-key"; $("settings").requestSubmit()',
+    );
+    await check(
+      '$("settings").hidden && prefs.provider==="claude" && prefs.credentials.claude.saved && $("activeModel").textContent.includes("claude-sonnet-5-5")',
+    );
+    console.log(
+      "Claude onboarding preserves the key draft and saves independently of ChatGPT",
+    );
     console.log("Synthetic capture, crop and recording passed");
     app.exit(process.exitCode || 0);
   })

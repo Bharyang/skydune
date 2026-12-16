@@ -477,12 +477,10 @@ details {
 }
 #notice,
 #intro,
-#fallback,
 #setupError {
   line-height: 1.5;
 }
-#setupError,
-#fallback {
+#setupError {
   color: light-dark(#774720, #f5d1a5);
   background: light-dark(#fff3e3, #362519);
   padding: 8px 12px;

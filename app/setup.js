@@ -193,11 +193,11 @@ function showSettingsPage(name) {
   if (page === "Permissions") refreshPermissions();
 }
 
-async function openConnection(detect = first) {
+async function openConnection() {
   showSettingsPage("Connection");
   if (!providerLoaded) {
     providerLoaded = true;
-    await loadProvider(false, detect);
+    await loadProvider();
   }
   if (page === "Connection") {
     const card = document.querySelector('[data-provider][aria-pressed="true"]');
@@ -441,7 +441,7 @@ for (const card of providerCards) {
   };
 }
 
-async function loadProvider(login = false, detect = false, refresh = false) {
+async function loadProvider(login = false, refresh = false) {
   const ticket = ++generation;
   $("chooseSetup").disabled = login;
   const id = selected();
@@ -481,7 +481,6 @@ async function loadProvider(login = false, detect = false, refresh = false) {
     localSlot.append($("localPanel"));
   localSpeech = false;
   $("notice").textContent = tr(descriptions[id]);
-  $("fallback").hidden = true;
   $("login").hidden = true;
   $("account").textContent = login
     ? tr("Finish signing in in your browser…")
@@ -605,17 +604,6 @@ async function loadProvider(login = false, detect = false, refresh = false) {
   if (ticket !== generation) return;
   if (id === "chatgpt") {
     $("chooseSetup").disabled = false;
-    if (!list.length && detect) {
-      $("provider").value = prefs.fallbackProvider;
-      $("allProviders").open = false;
-      const loading = loadProvider();
-      $("fallback").hidden = false;
-      $("fallback").textContent = tr(
-        "No usable ChatGPT session detected. Enter a key above or select ChatGPT to sign in.",
-      );
-      await loading;
-      return;
-    }
     $("account").textContent = list.length
       ? tr("Connected to ChatGPT")
       : reason || tr("Sign in to load your models.");
@@ -641,7 +629,7 @@ async function loadProvider(login = false, detect = false, refresh = false) {
   );
 }
 $("rescan").onclick = () =>
-  chatWhisper() ? checkChatSpeech() : loadProvider(false, false, true);
+  chatWhisper() ? checkChatSpeech() : loadProvider(false, true);
 $("localGuide").onclick = () =>
   sky.invoke("localGuide").catch((e) => warning(message(e)));
 $("login").onclick = () => loadProvider(true);
@@ -787,7 +775,7 @@ function closeSettings() {
   resizeBar();
   input.focus();
 }
-async function openSettings(saved, connection = false, welcome = false) {
+async function openSettings(saved, welcome = false) {
   sky.send("stop");
   prefs = saved || (await sky.invoke("settings"));
   tested.clear();
@@ -820,7 +808,7 @@ async function openSettings(saved, connection = false, welcome = false) {
     $("tryLocal").focus();
     return;
   }
-  return openConnection(first || connection);
+  return openConnection();
 }
 $("back").onclick = closeSettings;
 $("gear").onclick = () => openSettings();
@@ -964,7 +952,7 @@ sky
     setUiLanguage(saved.locale);
     applyLanguage(saved);
     if (!saved.onboarded) {
-      await openSettings(saved, false, true);
+      await openSettings(saved, true);
       return;
     }
     displayModel(saved.provider, saved.models[saved.provider]);

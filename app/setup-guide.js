@@ -159,7 +159,7 @@ $("useSetup").onclick = async () => {
   $("provider").value = id;
   $("localVoice").checked = id === "chatgpt";
   showSettingsPage("Connection");
-  const loading = loadProvider(false, false, keepKey);
+  const loading = loadProvider(false, keepKey);
   const ticket = generation;
   $("autoListen").checked = false;
   try {
