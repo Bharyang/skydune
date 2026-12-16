@@ -71,6 +71,9 @@ jobs:
           }
           $uninstaller = Join-Path $installed "Uninstall Skydune.exe"
           $proc = Start-Process -FilePath $uninstaller -ArgumentList "/S" -Wait -PassThru -WindowStyle Hidden
+          for ($i = 0; $i -lt 30 -and (Test-Path (Join-Path $installed "Skydune.exe")); $i++) {
+            Start-Sleep -Seconds 1
+          }
           if ($proc.ExitCode -ne 0 -or (Test-Path (Join-Path $installed "Skydune.exe"))) {
             throw "Uninstall did not complete"
           }
@@ -90,7 +93,11 @@ jobs:
           bundle="$RUNNER_TEMP/skydune-portable/Skydune.app"
           test -f "$bundle/Contents/Resources/LICENSE"
           test -f "$bundle/Contents/Resources/app.asar"
-          test "$(lipo -archs "$bundle/Contents/MacOS/Skydune")" = "$TARGET_ARCH"
+          expected_arch="$TARGET_ARCH"
+          if [[ "$expected_arch" == x64 ]]; then expected_arch=x86_64; fi
+          actual_arch="$(lipo -archs "$bundle/Contents/MacOS/Skydune")"
+          echo "Packaged executable architecture is $actual_arch, expected $expected_arch"
+          test "$actual_arch" = "$expected_arch"
           codesign --verify --deep --strict "$bundle"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
